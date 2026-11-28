@@ -521,25 +521,27 @@ export function createSillyTavernHost({
             message = getChat()?.[captured.floor];
         const previous = captured.baseline,
             count = previous.swipes.length;
-        const fail = () => {
-            throw Object.assign(new Error('备选回复在生成期间发生变化，已保留原结果，请核对聊天'), { uncertain: true });
+        const fail = (reason) => {
+            throw Object.assign(new Error(`${reason}，已保留原结果`), {
+                code: 'ROLE_REROLL_CONFLICT',
+                uncertain: true,
+            });
         };
         if (snapshot().identity !== captured.identity || !message || roleGeneration || snapshot().generating === true)
-            fail();
+            fail('聊天或生成状态已变化');
         if (getChat()?.[batch.promptFloor]?.mes !== batch.template.replaceAll('[[角色名]]', () => captured.name))
-            fail();
+            fail('原提示词在生成期间已变化');
+        if (generatedIndex !== count || message.swipe_id !== count || message.swipes?.length !== count + 1)
+            fail('新备选页的位置或当前页已变化');
+        if (previous.swipes.some((text, index) => message.swipes[index] !== text)) fail('已有备选页的正文已变化');
         if (
-            generatedIndex !== count ||
-            message.swipe_id !== count ||
-            message.swipes?.length !== count + 1 ||
-            previous.swipes.some((text, index) => message.swipes[index] !== text) ||
             previous.swipes.some(
                 (_, index) =>
                     index !== captured.index &&
                     JSON.stringify(previous.swipe_info?.[index]) !== JSON.stringify(message.swipe_info?.[index]),
             )
         )
-            fail();
+            fail('其他备选页的附加信息已变化');
         const generatedInfo = message.swipe_info?.[count],
             receipt = generatedInfo?.extra?.nag_role_batch;
         if (
@@ -551,7 +553,7 @@ export function createSillyTavernHost({
             typeof message.swipes[count] !== 'string' ||
             !message.swipes[count].trim()
         )
-            fail();
+            fail('新备选页缺少可核对的完成回执');
         const next = structuredClone(previous);
         next.swipes[captured.index] = message.swipes[count];
         next.swipe_info ??= [];
@@ -650,6 +652,49 @@ export function createSillyTavernHost({
             pagesHash: await hashPages(captured.baseline.swipes),
             createdAt: Date.now(),
         };
+    }
+
+    /** Keep a verifiable auto-reroll reply as a draft without rewriting any existing page. */
+    async function keepRoleRerollCandidate(batch, captured, { swipe, text }) {
+        const context = getContext();
+        const chat = getChat();
+        const message = chat?.[captured.floor];
+        const { swipes, swipe_info } = captured.baseline;
+        const receipt = message?.swipe_info?.[swipe]?.extra?.nag_role_batch;
+        if (
+            roleGeneration ||
+            snapshot().generating === true ||
+            snapshot().identity !== captured.identity ||
+            chat?.length !== captured.floor + 1 ||
+            !message ||
+            message.is_user ||
+            swipe !== swipes.length ||
+            message.swipes?.length !== swipe + 1 ||
+            !text?.trim() ||
+            message.swipes[swipe] !== text ||
+            swipes.some((body, index) => message.swipes[index] !== body) ||
+            JSON.stringify(swipe_info?.[captured.index]?.extra?.nag_role_batch) !==
+                JSON.stringify(message.swipe_info?.[captured.index]?.extra?.nag_role_batch) ||
+            !receipt ||
+            receipt.previewId ||
+            receipt.taskId !== batch.id ||
+            receipt.itemId !== captured.itemId ||
+            !batch.dispatch?.attemptId ||
+            receipt.attemptId !== batch.dispatch.attemptId ||
+            !['complete', 'invalid'].includes(receipt.status)
+        )
+            return null;
+
+        const livePages = () => JSON.stringify([message.swipe_id, message.mes, message.swipes, message.swipe_info]);
+        const baseline = livePages();
+        const preview = await beginRolePreview(batch, captured);
+        assertPreviewFloor(batch, preview, message);
+        if (getChat()?.[captured.floor] !== message || livePages() !== baseline) return null;
+        const next = structuredClone(message);
+        next.swipe_info[swipe].extra.nag_role_batch.previewId = preview.id;
+        selectPage(next, swipe);
+        await persistReplacement(context, captured.floor, captured.identity, message, next, swipe);
+        return preview;
     }
 
     function assertPreviewFloor(batch, preview, message) {
@@ -1171,6 +1216,7 @@ export function createSillyTavernHost({
         getRoleComparison,
         saveMergedRolePreview,
         beginRolePreview,
+        keepRoleRerollCandidate,
         prepareRolePreviewReroll,
         acceptRolePreview,
         discardRolePreview,

@@ -175,6 +175,71 @@ it('with “重生成后手动确认” off, replaces the role automatically exa
     expect(r.notify).toHaveBeenCalledWith('success', '乙 已重新生成，其他备选回复已保留');
 });
 
+it('keeps the new version comparable when another page metadata changes during auto-replacement', async () => {
+    const f = fixture({ isolate: false, selected: 1, newText: versions });
+    const r = f.makeRunner({ rerollConfirm: false });
+    const save = f.context.saveChat;
+    f.context.saveChat = async () => {
+        const message = f.context.chat[2];
+        if (message.swipes.length === 4) message.swipe_info[0].extra.userNote = '并发修改';
+        return save();
+    };
+    await r.runner.rerollSelected();
+    expect(f.getDisk()[2].swipes).toEqual([...ORIGINAL, versions(1)]);
+    expect(f.getDisk()[2].swipe_info[3].extra.nag_role_batch.previewId).toBe(f.batch.preview.id);
+    expect(await f.getHost().getRoleComparison(f.batch)).toMatchObject({
+        original: ORIGINAL[1],
+        candidate: versions(1),
+    });
+    await r.runner.acceptPreview();
+    expect(f.getDisk()[2].swipes).toEqual([ORIGINAL[0], versions(1), ORIGINAL[2]]);
+    expect(f.getDisk()[2].swipe_info[0].extra.userNote).toBe('并发修改');
+});
+
+it('offers a completed but structurally incomplete reply for manual review', async () => {
+    const partial = '<character_design_complex>\nname: 乙';
+    const f = fixture({ isolate: false, selected: 1, newText: partial });
+    const r = f.makeRunner({ rerollConfirm: false });
+    await r.runner.rerollSelected();
+    expect(f.getDisk()[2].swipes).toEqual([...ORIGINAL, partial]);
+    expect(f.getHost().rolePreview(f.batch).candidates).toEqual([3]);
+    expect(f.getDisk()[2].swipe_info[3].extra.nag_role_batch.status).toBe('invalid');
+});
+
+it('preserves a tail reply without linking it when its attempt cannot be verified', async () => {
+    const f = fixture({ isolate: false, selected: 1, newText: versions });
+    const r = f.makeRunner({ rerollConfirm: false });
+    const save = f.context.saveChat;
+    f.context.saveChat = async () => {
+        const receipt = f.context.chat[2].swipe_info[3]?.extra?.nag_role_batch;
+        if (receipt) receipt.attemptId = 'different-attempt';
+        return save();
+    };
+    await r.runner.rerollSelected();
+    expect(f.getDisk()[2].swipes).toEqual([...ORIGINAL, versions(1)]);
+    expect(f.batch.preview).toBeFalsy();
+    expect(r.notify).toHaveBeenCalledWith('warning', expect.stringContaining('完成回执'), expect.anything());
+});
+
+it('does not announce a successful preview if the candidate no longer has its preview receipt', async () => {
+    const { f, r } = setup();
+    const save = f.context.saveChat;
+    f.context.saveChat = async () => {
+        const receipt = f.context.chat[2].swipe_info[3]?.extra?.nag_role_batch;
+        if (receipt) delete receipt.previewId;
+        return save();
+    };
+    await r.runner.rerollSelected();
+    expect(f.getDisk()[2].swipes).toEqual([...ORIGINAL, versions(1)]);
+    expect(f.batch.preview).toBeNull();
+    expect(r.notify).toHaveBeenCalledWith(
+        'warning',
+        expect.stringContaining('无法核对候选页的回执'),
+        expect.anything(),
+    );
+    expect(r.notify).not.toHaveBeenCalledWith('success', expect.anything(), expect.anything());
+});
+
 it('keeps a pending preview across a page reload and still accepts it afterwards', async () => {
     const { f, r, storage, message } = setup();
     await r.runner.rerollSelected();

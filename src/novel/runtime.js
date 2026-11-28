@@ -128,7 +128,7 @@ export function initNovelUI(host) {
     let duplicateNamesCache = null;
     let unknownPagesCache = null;
     let lastUiIdentity = null;
-    const pluginVersion = '2.3.0';
+    const pluginVersion = '2.3.1';
     function invalidateRoleArchive() {
         archiveRevision++;
         archiveMatcherCache = null;
@@ -1176,6 +1176,7 @@ export function initNovelUI(host) {
 
     function loadSettings() {
         settings = Object.assign({}, defaultSettings, host.readSettings(extensionName));
+        settings.rerollConfirm = settings.rerollConfirm !== false;
         // 本插件只做角色卡批量生成：忽略历史设置里的小说模式
         settings.generationMode = 'role-batch';
         const savedSettings = host.readSettings(extensionName);
@@ -2853,7 +2854,7 @@ export function initNovelUI(host) {
         $('#nag-set-minlen').val(settings.minChapterLength);
         $('#nag-set-min-tokens').val(Math.max(0, Number(settings.minRoleTokens) || 0));
         $('#nag-set-isolate-result').prop('checked', Boolean(settings.isolateRoleResult));
-        $('#nag-set-reroll-confirm').prop('checked', settings.rerollConfirm !== false);
+        $('#nag-set-reroll-confirm').prop('checked', settings.rerollConfirm);
         $('#nag-set-buffer-stream').prop('checked', Boolean(settings.bufferModelStream));
         resultIsolation?.refresh();
 

@@ -807,13 +807,37 @@ export function createRoleBatchRunner({
             const rerollCheck = Number.isFinite(reply.tokenCount)
                 ? { ...rerollOptions, tokenCount: reply.tokenCount }
                 : rerollOptions;
-            if (reply.truncated || isRoleCardTruncated(reply.text, rerollCheck))
-                throw new Error(
-                    reply.truncated
-                        ? '新回复的流式输出未正常结束，原角色内容已保留；部分新回复保留在末尾'
-                        : `${truncationReason(reply, rerollOptions)}，原角色内容已保留；新回复保留在末尾`,
+            const invalid = reply.truncated || isRoleCardTruncated(reply.text, rerollCheck);
+            let committedResult;
+            try {
+                if (invalid)
+                    throw Object.assign(
+                        new Error(
+                            reply.truncated
+                                ? '新回复的流式输出未正常结束，原角色内容已保留；部分新回复保留在末尾'
+                                : `${truncationReason(reply, rerollOptions)}，原角色内容已保留；新回复保留在末尾`,
+                        ),
+                        { code: 'ROLE_REROLL_INCOMPLETE' },
+                    );
+                committedResult = await host.commitRoleReroll(batch, captured, reply.swipe);
+            } catch (error) {
+                const canKeepCandidate =
+                    !reply.truncated && ['ROLE_REROLL_CONFLICT', 'ROLE_REROLL_INCOMPLETE'].includes(error.code);
+                if (!canKeepCandidate || !host.keepRoleRerollCandidate) throw error;
+                assertCurrent(run);
+                const preview = await host.keepRoleRerollCandidate(batch, captured, reply);
+                if (!preview) throw error;
+                batch.preview = preview;
+                batch.pending = false;
+                batch.dispatch = null;
+                previewReply = reply;
+                notify(
+                    'warning',
+                    `${error.message}。新稿已保留为第 ${reply.swipe + 1} 页的候选，可使用“对比原版”后决定是否替换。`,
+                    { timeOut: 0, extendedTimeOut: 0, closeButton: true },
                 );
-            const committedResult = await host.commitRoleReroll(batch, captured, reply.swipe);
+                return;
+            }
             committed = true;
             assertCurrent(run);
             const item = [...batch.items, ...(batch.history || [])].find((entry) => entry.id === captured.itemId);
@@ -913,6 +937,8 @@ export function createRoleBatchRunner({
         batch.pending = false;
         batch.dispatch = null;
         if (!reply.text?.trim()) throw reply.error || new Error('酒馆没有返回正文');
+        if (!host.rolePreview(batch).candidates.includes(reply.swipe))
+            throw new Error('新稿已生成，但无法核对候选页的回执，请查看备选页末尾');
         const previewOptions = validationOptions();
         const previewCheck = Number.isFinite(reply.tokenCount)
             ? { ...previewOptions, tokenCount: reply.tokenCount }
