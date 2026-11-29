@@ -1,7 +1,7 @@
+import { ROLE_BATCH_REQUEST, ROLE_RESULT_INTERCEPTOR, getRoleReceipt } from '../core/identity.js';
 import { clearRoleResultHashes, verifyRoleResults } from './roleResultIntegrity.js';
 
-export const ROLE_RESULT_INTERCEPTOR = 'NovelGen_isolateRoleResult';
-export const ROLE_BATCH_REQUEST = Symbol.for('novel-auto-generator.role-batch-request');
+export { ROLE_BATCH_REQUEST, ROLE_RESULT_INTERCEPTOR };
 
 /** Keep native swipe rendering, add marked role images to request copies, and verify stored results. */
 export function createRoleResultIsolation({
@@ -50,7 +50,7 @@ export function createRoleResultIsolation({
 
     function refresh() {
         if (disposed) return;
-        const hint = getDocument()?.querySelector('#nag-result-preview-window');
+        const hint = getDocument()?.querySelector('#rcb-result-preview-window');
         if (!hint) return;
         const pages = previewWindow();
         hint.hidden = !pages.length;
@@ -140,11 +140,11 @@ export function createRoleResultIsolation({
         try {
             // Native swipe replaces message.extra; bind the request copy before awaiting verification.
             const extra = current.message.extra;
-            const receipt = extra?.nag_role_batch;
+            const receipt = getRoleReceipt(extra);
             await verify();
             for (let index = messages.length - 1; index >= 0; index--) {
                 const message = messages[index];
-                const other = message.extra?.nag_role_batch;
+                const other = getRoleReceipt(message.extra);
                 if (
                     !message.is_user &&
                     ((extra && message.extra === extra) ||
@@ -196,7 +196,7 @@ export function createRoleResultIsolation({
             disposed = true;
             for (const [event, listener] of subscriptions) source.removeListener(event, listener);
             if (globalThis[ROLE_RESULT_INTERCEPTOR] === intercept) delete globalThis[ROLE_RESULT_INTERCEPTOR];
-            const hint = getDocument()?.querySelector('#nag-result-preview-window');
+            const hint = getDocument()?.querySelector('#rcb-result-preview-window');
             if (hint) {
                 hint.hidden = true;
                 hint.textContent = '';

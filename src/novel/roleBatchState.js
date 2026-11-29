@@ -1,3 +1,4 @@
+import { getRoleReceiptAt } from '../core/identity.js';
 import { newIdentity } from '../core/chunkIdentity.js';
 import { createRoleNameMatcher, parseWithWorkKeys, workKeysOf } from './roleName.js';
 import { extractRoleCardNames } from './tagFilters.js';
@@ -82,7 +83,7 @@ export function unidentifiedRolePages(batch, message) {
     const pages = [];
     swipes.forEach((text, index) => {
         if (typeof text !== 'string' || !text.trim() || text.trim() === '...') return;
-        const receipt = message.swipe_info?.[index]?.extra?.nag_role_batch;
+        const receipt = getRoleReceiptAt(message, index);
         if (receipt?.previewId) return;
         const known = receipt
             ? receipt.taskId === batch?.id && !!receipt.itemId && identities.has(receipt.itemId)

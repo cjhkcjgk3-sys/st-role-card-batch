@@ -1,7 +1,14 @@
 // @ts-check
+import { LEGACY_RECOVERY_KEY, RECOVERY_KEY, migrateRecoveryStorage } from '../core/identity.js';
+
 /** Synchronous journal: storage must acknowledge uncertainty before the host dispatches. */
-/** @param {() => Storage} getStorage @param {string} key */
-export function createRoleBatchRecoveryStore(getStorage, key = 'novel-auto-generator:role-batch:v1') {
+/** @param {() => Storage} getStorage @param {string} [key] */
+export function createRoleBatchRecoveryStore(getStorage, key = RECOVERY_KEY) {
+    try {
+        migrateRecoveryStorage(getStorage(), key, LEGACY_RECOVERY_KEY);
+    } catch {
+        /* Migration is best-effort; reads still fall through to empty/invalid handling. */
+    }
     /** @param {string} storageKey */
     function readKey(storageKey) {
         const raw = getStorage().getItem(storageKey);

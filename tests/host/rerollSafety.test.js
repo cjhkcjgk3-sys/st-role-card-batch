@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { fixture } from './stRerollFixture.js';
+import { getRoleReceipt } from '../../src/core/identity.js';
 it('does not write to another chat when switching during confirmation', async () => {
     const f = fixture({ isolate: false, selected: 1 });
     const r = f.makeRunner({ rerollConfirm: true });
@@ -66,7 +67,7 @@ it('treats a manually accepted invalid candidate as complete after reconciliatio
     const f = fixture({ isolate: false, selected: 1, newText: '完整但是比较短的角色卡。' });
     const r = f.makeRunner({ rerollConfirm: true, minChapterLength: 100 });
     await r.runner.rerollSelected();
-    expect(f.context.chat[2].swipe_info[3].extra.nag_role_batch.status).toBe('invalid');
+    expect(getRoleReceipt(f.context.chat[2].swipe_info[3].extra).status).toBe('invalid');
     await r.runner.acceptPreview();
     expect(f.batch.items[1]).toMatchObject({ failed: false, manualStatus: 'complete' });
     await f.getHost().reconcileRoleBatch(f.batch, { minLength: 100 });

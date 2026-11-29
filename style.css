@@ -2,11 +2,11 @@
    Novel Auto Generator - 样式表
    ============================================ */
 
-#nag-container {
+#rcb-container {
     margin-top: 10px;
 }
 
-.nag-section {
+.rcb-section {
     background: var(--SmartThemeBlurTintColor);
     border-radius: 8px;
     padding: 12px;
@@ -17,11 +17,11 @@
    状态面板
    ============================================ */
 
-.nag-status-panel {
+.rcb-status-panel {
     text-align: center;
 }
 
-.nag-status-badge {
+.rcb-status-badge {
     display: inline-block;
     padding: 6px 16px;
     border-radius: 20px;
@@ -30,18 +30,18 @@
     margin-bottom: 10px;
 }
 
-.nag-status-badge.stopped {
+.rcb-status-badge.stopped {
     background: rgba(150, 150, 150, 0.3);
     color: #aaa;
 }
 
-.nag-status-badge.running {
+.rcb-status-badge.running {
     background: rgba(76, 175, 80, 0.3);
     color: #4caf50;
     animation: pulse 1.5s infinite;
 }
 
-.nag-status-badge.paused {
+.rcb-status-badge.paused {
     background: rgba(255, 193, 7, 0.3);
     color: #ffc107;
 }
@@ -56,11 +56,11 @@
     }
 }
 
-.nag-progress-container {
+.rcb-progress-container {
     margin: 10px 0;
 }
 
-.nag-progress-bar {
+.rcb-progress-bar {
     width: 100%;
     height: 20px;
     background: rgba(0, 0, 0, 0.3);
@@ -68,20 +68,20 @@
     overflow: hidden;
 }
 
-.nag-progress-fill {
+.rcb-progress-fill {
     height: 100%;
     background: linear-gradient(90deg, #4caf50, #8bc34a);
     border-radius: 10px;
     transition: width 0.5s;
 }
 
-.nag-progress-text {
+.rcb-progress-text {
     margin-top: 5px;
     font-size: 13px;
     text-align: center;
 }
 
-.nag-stats-row {
+.rcb-stats-row {
     display: flex;
     justify-content: center;
     gap: 15px;
@@ -94,28 +94,28 @@
    按钮
    ============================================ */
 
-.nag-controls {
+.rcb-controls {
     padding: 8px;
 }
 
-.nag-btn-row {
+.rcb-btn-row {
     display: flex;
     gap: 6px;
     margin-bottom: 6px;
 }
 
-.nag-btn-row:last-child {
+.rcb-btn-row:last-child {
     margin-bottom: 0;
 }
 
-.nag-btn-row .menu_button {
+.rcb-btn-row .menu_button {
     flex: 1;
     justify-content: center;
     padding: 8px 4px;
     font-size: 12px;
 }
 
-.nag-btn-row .menu_button:disabled {
+.rcb-btn-row .menu_button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
@@ -124,22 +124,22 @@
    设置项
    ============================================ */
 
-.nag-setting-item {
+.rcb-setting-item {
     margin-bottom: 12px;
 }
 
-.nag-setting-item > label {
+.rcb-setting-item > label {
     display: block;
     margin-bottom: 6px;
     font-size: 12px;
     opacity: 0.9;
 }
 
-.nag-setting-item input[type='text'],
-.nag-setting-item input[type='number'],
-.nag-setting-item textarea,
-.nag-setting-item select,
-.nag-role-checklist input[type='search'] {
+.rcb-setting-item input[type='text'],
+.rcb-setting-item input[type='number'],
+.rcb-setting-item textarea,
+.rcb-setting-item select,
+.rcb-role-checklist input[type='search'] {
     width: 100%;
     padding: 8px 10px;
     border: 1px solid var(--SmartThemeBorderColor);
@@ -150,40 +150,40 @@
     box-sizing: border-box;
 }
 
-.nag-setting-item input:focus,
-.nag-role-checklist input[type='search']:focus,
-.nag-setting-item textarea:focus,
-.nag-setting-item select:focus {
+.rcb-setting-item input:focus,
+.rcb-role-checklist input[type='search']:focus,
+.rcb-setting-item textarea:focus,
+.rcb-setting-item select:focus {
     outline: none;
     border-color: #8bc34a;
 }
 
-.nag-setting-item input:disabled,
-.nag-setting-item textarea:disabled {
+.rcb-setting-item input:disabled,
+.rcb-setting-item textarea:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-.nag-setting-item textarea {
+.rcb-setting-item textarea {
     resize: vertical;
     min-height: 50px;
 }
 
-.nag-setting-item select option {
+.rcb-setting-item select option {
     background: #2a2a2a;
     color: #fff;
 }
 
-.nag-setting-row {
+.rcb-setting-row {
     display: flex;
     gap: 10px;
 }
 
-.nag-setting-row .nag-setting-item {
+.rcb-setting-row .rcb-setting-item {
     flex: 1;
 }
 
-.nag-hint {
+.rcb-hint {
     font-size: 11px;
     opacity: 0.6;
     font-weight: normal;
@@ -193,14 +193,14 @@
    复选框
    ============================================ */
 
-.nag-checkbox-group {
+.rcb-checkbox-group {
     display: flex;
     flex-direction: column;
     gap: 8px;
     margin: 12px 0;
 }
 
-.nag-checkbox-label {
+.rcb-checkbox-label {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -209,7 +209,7 @@
     padding: 6px 0;
 }
 
-.nag-checkbox-label input[type='checkbox'] {
+.rcb-checkbox-label input[type='checkbox'] {
     width: 18px;
     height: 18px;
     margin: 0;
@@ -217,7 +217,7 @@
     accent-color: #8bc34a;
 }
 
-.nag-checkbox-label span {
+.rcb-checkbox-label span {
     display: flex;
     align-items: center;
     gap: 4px;
@@ -227,7 +227,7 @@
    楼层信息
    ============================================ */
 
-.nag-floor-info {
+.rcb-floor-info {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -251,12 +251,12 @@
     background: rgba(255, 255, 255, 0.2);
 }
 
-#nag-floor-inputs.disabled {
+#rcb-floor-inputs.disabled {
     opacity: 0.5;
     pointer-events: none;
 }
 
-#nag-floor-inputs.disabled input {
+#rcb-floor-inputs.disabled input {
     background-color: rgba(0, 0, 0, 0.3);
 }
 
@@ -264,14 +264,14 @@
    预览区域
    ============================================ */
 
-.nag-extract-preview {
+.rcb-extract-preview {
     margin-top: 12px;
     border: 1px solid var(--SmartThemeBorderColor);
     border-radius: 6px;
     overflow: hidden;
 }
 
-.nag-preview-header {
+.rcb-preview-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -282,7 +282,7 @@
     font-weight: bold;
 }
 
-.nag-preview-box {
+.rcb-preview-box {
     padding: 10px;
     max-height: 150px;
     overflow-y: auto;
@@ -291,13 +291,13 @@
     background: rgba(0, 0, 0, 0.1);
 }
 
-.nag-preview-source {
+.rcb-preview-source {
     font-size: 11px;
     opacity: 0.7;
     margin-bottom: 6px;
 }
 
-.nag-preview-raw {
+.rcb-preview-raw {
     padding: 8px;
     background: rgba(0, 0, 0, 0.2);
     border-radius: 4px;
@@ -309,7 +309,7 @@
     word-break: break-all;
 }
 
-.nag-preview-text {
+.rcb-preview-text {
     padding: 8px;
     background: rgba(0, 0, 0, 0.2);
     border-radius: 4px;
@@ -320,13 +320,13 @@
     overflow-y: auto;
 }
 
-.nag-preview-success {
+.rcb-preview-success {
     color: #8bc34a;
 }
-.nag-preview-warning {
+.rcb-preview-warning {
     color: #ffc107;
 }
-.nag-preview-info {
+.rcb-preview-info {
     color: #64b5f6;
 }
 
@@ -334,7 +334,7 @@
    面板折叠
    ============================================ */
 
-.nag-panel-header {
+.rcb-panel-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -346,18 +346,18 @@
     user-select: none;
 }
 
-.nag-panel-title {
+.rcb-panel-title {
     font-weight: bold;
     font-size: 13px;
 }
 
-.nag-panel-actions {
+.rcb-panel-actions {
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
-.nag-help-btn {
+.rcb-help-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -372,32 +372,32 @@
     z-index: 10;
 }
 
-.nag-help-btn:hover,
-.nag-help-btn:active {
+.rcb-help-btn:hover,
+.rcb-help-btn:active {
     background: rgba(139, 195, 74, 0.3);
     transform: scale(1.1);
 }
 
-.nag-collapse-icon {
+.rcb-collapse-icon {
     font-size: 10px;
     transition: transform 0.2s;
     opacity: 0.7;
 }
 
-.nag-collapsible.collapsed .nag-collapse-icon {
+.rcb-collapsible.collapsed .rcb-collapse-icon {
     transform: rotate(-90deg);
 }
 
-.nag-collapsible.collapsed .nag-panel-content {
+.rcb-collapsible.collapsed .rcb-panel-content {
     display: none;
 }
 
-.nag-collapsible.collapsed .nag-panel-header {
+.rcb-collapsible.collapsed .rcb-panel-header {
     margin-bottom: -12px;
     border-radius: 8px;
 }
 
-.nag-panel-content {
+.rcb-panel-content {
     animation: slideDown 0.2s ease;
 }
 
@@ -416,7 +416,7 @@
    高级设置 - 模块化样式
    ============================================ */
 
-.nag-module {
+.rcb-module {
     background: rgba(0, 0, 0, 0.2);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 8px;
@@ -424,11 +424,11 @@
     overflow: hidden;
 }
 
-.nag-module:last-of-type {
+.rcb-module:last-of-type {
     margin-bottom: 0;
 }
 
-.nag-module-header {
+.rcb-module-header {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -437,20 +437,20 @@
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.nag-module-icon {
+.rcb-module-icon {
     font-size: 16px;
 }
 
-.nag-module-title {
+.rcb-module-title {
     font-weight: bold;
     font-size: 13px;
 }
 
-.nag-module-body {
+.rcb-module-body {
     padding: 12px;
 }
 
-.nag-module-desc {
+.rcb-module-desc {
     font-size: 11px;
     opacity: 0.6;
     margin-bottom: 12px;
@@ -458,61 +458,61 @@
 }
 
 /* 不同模块的强调色 */
-.nag-module-send {
+.rcb-module-send {
     border-left: 3px solid #64b5f6;
 }
 
-.nag-module-send .nag-module-header {
+.rcb-module-send .rcb-module-header {
     background: rgba(100, 181, 246, 0.1);
 }
 
-.nag-module-reply {
+.rcb-module-reply {
     border-left: 3px solid #81c784;
 }
 
-.nag-module-reply .nag-module-header {
+.rcb-module-reply .rcb-module-header {
     background: rgba(129, 199, 132, 0.1);
 }
 
-.nag-module-control {
+.rcb-module-control {
     border-left: 3px solid #ffb74d;
 }
 
-.nag-module-control .nag-module-header {
+.rcb-module-control .rcb-module-header {
     background: rgba(255, 183, 77, 0.1);
 }
 
 /* 模块内的设置项间距调整 */
-.nag-module-body .nag-setting-item {
+.rcb-module-body .rcb-setting-item {
     margin-bottom: 10px;
 }
 
-.nag-module-body .nag-setting-item:last-child {
+.rcb-module-body .rcb-setting-item:last-child {
     margin-bottom: 0;
 }
 
-.nag-module-body .nag-checkbox-group {
+.rcb-module-body .rcb-checkbox-group {
     margin: 10px 0;
 }
 
-.nag-module-body .nag-setting-row {
+.rcb-module-body .rcb-setting-row {
     margin-bottom: 10px;
 }
 
 /* 禁用状态 */
-#nag-send-toast-settings.disabled,
-#nag-reply-toast-settings.disabled {
+#rcb-send-toast-settings.disabled,
+#rcb-reply-toast-settings.disabled {
     opacity: 0.5;
     pointer-events: none;
 }
 
-#nag-send-toast-settings.disabled input,
-#nag-reply-toast-settings.disabled input {
+#rcb-send-toast-settings.disabled input,
+#rcb-reply-toast-settings.disabled input {
     background-color: rgba(0, 0, 0, 0.3);
 }
 
 /* 调试提示 */
-.nag-debug-hint {
+.rcb-debug-hint {
     margin-top: 15px;
     font-size: 11px;
     opacity: 0.5;
@@ -521,7 +521,7 @@
     border-top: 1px dashed rgba(255, 255, 255, 0.1);
 }
 
-.nag-debug-hint code {
+.rcb-debug-hint code {
     background: rgba(0, 0, 0, 0.3);
     padding: 2px 6px;
     border-radius: 4px;
@@ -531,7 +531,7 @@
    帮助弹窗
    ============================================ */
 
-.nag-modal-container {
+.rcb-modal-container {
     position: fixed !important;
     top: 0 !important;
     left: 0 !important;
@@ -550,7 +550,7 @@
     isolation: isolate;
 }
 
-.nag-modal {
+.rcb-modal {
     background: var(--SmartThemeBlurTintColor, #1e1e2e);
     border: 1px solid var(--SmartThemeBorderColor, #555);
     border-radius: 12px;
@@ -577,7 +577,7 @@
     }
 }
 
-.nag-modal-header {
+.rcb-modal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -589,7 +589,7 @@
     gap: 12px;
 }
 
-.nag-modal-title {
+.rcb-modal-title {
     font-weight: bold;
     font-size: 14px;
     color: #8bc34a;
@@ -599,7 +599,7 @@
     white-space: nowrap;
 }
 
-.nag-modal-close {
+.rcb-modal-close {
     background: rgba(255, 255, 255, 0.1);
     border: none;
     color: #fff;
@@ -615,17 +615,17 @@
     flex-shrink: 0;
 }
 
-.nag-modal-close:hover {
+.rcb-modal-close:hover {
     background: rgba(255, 100, 100, 0.3);
     color: #ff6b6b;
 }
 
-.nag-modal-close:active {
+.rcb-modal-close:active {
     background: rgba(255, 100, 100, 0.5);
     transform: scale(0.95);
 }
 
-.nag-modal-body {
+.rcb-modal-body {
     padding: 16px;
     overflow-y: auto;
     overflow-x: hidden;
@@ -636,31 +636,31 @@
     -webkit-overflow-scrolling: touch;
 }
 
-.nag-modal-body h4 {
+.rcb-modal-body h4 {
     margin: 16px 0 8px 0;
     color: #64b5f6;
     font-size: 13px;
 }
 
-.nag-modal-body h4:first-child {
+.rcb-modal-body h4:first-child {
     margin-top: 0;
 }
 
-.nag-modal-body p {
+.rcb-modal-body p {
     margin: 8px 0;
 }
 
-.nag-modal-body ul,
-.nag-modal-body ol {
+.rcb-modal-body ul,
+.rcb-modal-body ol {
     margin: 8px 0;
     padding-left: 20px;
 }
 
-.nag-modal-body li {
+.rcb-modal-body li {
     margin: 4px 0;
 }
 
-.nag-modal-body pre {
+.rcb-modal-body pre {
     background: rgba(0, 0, 0, 0.3);
     padding: 10px;
     border-radius: 6px;
@@ -672,7 +672,7 @@
     border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.nag-modal-body code {
+.rcb-modal-body code {
     background: rgba(0, 0, 0, 0.3);
     padding: 2px 6px;
     border-radius: 4px;
@@ -681,30 +681,30 @@
 
 /* 移动端适配 */
 @media (max-width: 600px) {
-    .nag-modal-container {
+    .rcb-modal-container {
         padding: 16px;
     }
 
-    .nag-modal {
+    .rcb-modal {
         max-height: calc(100vh - 60px);
         max-height: calc(100dvh - 60px);
     }
 
-    .nag-modal-header {
+    .rcb-modal-header {
         padding: 10px 14px;
     }
 
-    .nag-modal-title {
+    .rcb-modal-title {
         font-size: 13px;
     }
 
-    .nag-modal-close {
+    .rcb-modal-close {
         width: 36px;
         height: 36px;
         font-size: 18px;
     }
 
-    .nag-modal-body {
+    .rcb-modal-body {
         padding: 14px;
         font-size: 14px;
     }
@@ -715,28 +715,28 @@
    ============================================ */
 
 @media (max-width: 500px) {
-    .nag-setting-row {
+    .rcb-setting-row {
         flex-direction: column;
         gap: 0;
     }
 
-    .nag-btn-row {
+    .rcb-btn-row {
         flex-wrap: wrap;
     }
 
-    .nag-btn-row .menu_button {
+    .rcb-btn-row .menu_button {
         min-width: calc(50% - 3px);
     }
 
-    .nag-module-body .nag-setting-row {
+    .rcb-module-body .rcb-setting-row {
         flex-direction: column;
         gap: 0;
     }
 }
 
 /* 单个角色重生成，沿用酒馆消息工具栏。 */
-#chat .mes_buttons .nag-reroll-role,
-#chat .mes_buttons .nag-preview-action {
+#chat .mes_buttons .rcb-reroll-role,
+#chat .mes_buttons .rcb-preview-action {
     font-size: 0.75em;
     line-height: 1.2;
     white-space: nowrap;
@@ -744,11 +744,11 @@
     padding: 3px 6px;
 }
 
-#chat .mes_buttons:has(.nag-preview-action) {
+#chat .mes_buttons:has(.rcb-preview-action) {
     flex-wrap: wrap;
     overflow-x: visible;
 }
-.nag-role-status-row {
+.rcb-role-status-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -756,31 +756,31 @@
     gap: 6px;
 }
 
-.nag-queue-drag {
+.rcb-queue-drag {
     touch-action: none;
     cursor: grab;
 }
 
-.nag-queue-drag.nag-drag-active {
+.rcb-queue-drag.rcb-drag-active {
     cursor: grabbing;
     outline: 2px solid #8bc34a;
 }
 
-.nag-role-status-row {
+.rcb-role-status-row {
     flex-wrap: nowrap;
 }
 
-.nag-role-status-name {
+.rcb-role-status-name {
     flex: 1 1 auto;
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.nag-role-row-controls:empty {
+.rcb-role-row-controls:empty {
     display: none;
 }
 
-.nag-role-row-controls {
+.rcb-role-row-controls {
     display: inline-flex;
     flex-direction: row;
     flex-wrap: nowrap;
@@ -790,7 +790,7 @@
     white-space: nowrap;
 }
 
-.nag-role-row-controls .menu_button {
+.rcb-role-row-controls .menu_button {
     width: auto;
     min-width: 0;
     margin: 0;
@@ -800,12 +800,12 @@
     white-space: nowrap;
 }
 
-.nag-mode-switch {
+.rcb-mode-switch {
     margin-bottom: 6px;
 }
 
-.nag-mode-switch .menu_button.is-active,
-#nag-role-sort-toggle.is-active {
+.rcb-mode-switch .menu_button.is-active,
+#rcb-role-sort-toggle.is-active {
     border-color: #8bc34a;
     background: rgba(139, 195, 74, 0.22);
     color: #fff;
@@ -813,7 +813,7 @@
 }
 
 /* 聊天楼层底栏（挂在 #send_form 内、与酒馆快速回复栏 #qr--bar 同区域，独立不被 QR 重绘清除） */
-#nag-chat-bar {
+#rcb-chat-bar {
     order: 2;
     width: 100%;
     max-width: 100%;
@@ -826,11 +826,11 @@
     box-sizing: border-box;
 }
 
-#nag-chat-bar[hidden] {
+#rcb-chat-bar[hidden] {
     display: none;
 }
 
-#nag-chat-bar .menu_button {
+#rcb-chat-bar .menu_button {
     width: auto;
     max-width: 100%;
     margin: 0;
@@ -842,32 +842,32 @@
     white-space: nowrap;
 }
 
-#nag-chat-next {
+#rcb-chat-next {
     flex: 0 1 auto;
     min-width: 0;
 }
 
-#nag-chat-park,
-#nag-chat-stop {
+#rcb-chat-park,
+#rcb-chat-stop {
     flex: 0 0 auto;
 }
 
-.nag-role-image-slot {
+.rcb-role-image-slot {
     display: inline-flex;
     flex: 0 0 auto;
     margin-left: auto;
 }
 
-.nag-role-image-slot:empty {
+.rcb-role-image-slot:empty {
     display: none;
 }
 
-.nag-role-image-library-controls {
+.rcb-role-image-library-controls {
     margin: 6px 0 10px;
 }
 
 /* 从清单添加到名单：手机上整行可点，列表限高滚动 */
-.nag-role-checklist {
+.rcb-role-checklist {
     margin: 6px 0;
     padding: 8px;
     border: 1px solid var(--SmartThemeBorderColor);
@@ -875,25 +875,25 @@
     background: rgba(0, 0, 0, 0.15);
 }
 
-.nag-role-checklist[hidden] {
+.rcb-role-checklist[hidden] {
     display: none;
 }
 
-.nag-role-checklist input[type='search'] {
+.rcb-role-checklist input[type='search'] {
     margin: 0 0 6px;
 }
 
-.nag-role-image-library-controls > small,
-.nag-role-checklist > small {
+.rcb-role-image-library-controls > small,
+.rcb-role-checklist > small {
     display: block;
     margin: 4px 0;
 }
 
-.nag-role-checklist-actions {
+.rcb-role-checklist-actions {
     flex-wrap: wrap;
 }
 
-.nag-role-checklist-list {
+.rcb-role-checklist-list {
     border-radius: 6px;
     background: rgba(0, 0, 0, 0.15);
     height: min(40vh, 260px);
@@ -905,7 +905,7 @@
     overscroll-behavior: contain;
 }
 
-.nag-role-checklist-row {
+.rcb-role-checklist-row {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -916,15 +916,15 @@
     cursor: pointer;
 }
 
-.nag-role-checklist-row:last-child {
+.rcb-role-checklist-row:last-child {
     border-bottom: none;
 }
 
-.nag-role-checklist-row:hover {
+.rcb-role-checklist-row:hover {
     background: rgba(255, 255, 255, 0.05);
 }
 
-.nag-role-checklist-row input {
+.rcb-role-checklist-row input {
     flex: none;
     width: 18px;
     height: 18px;
@@ -933,13 +933,13 @@
     accent-color: #8bc34a;
 }
 
-.nag-role-checklist-name {
+.rcb-role-checklist-name {
     flex: 1;
     overflow-wrap: anywhere;
 }
 
 /* 小标签沿用状态徽章的配色：灰＝无图，绿＝有图 */
-.nag-role-checklist-tag {
+.rcb-role-checklist-tag {
     flex: none;
     padding: 1px 8px;
     border-radius: 10px;
@@ -948,29 +948,29 @@
     font-size: 11px;
 }
 
-.nag-role-checklist-row.has-image .nag-role-checklist-tag {
+.rcb-role-checklist-row.has-image .rcb-role-checklist-tag {
     background: rgba(139, 195, 74, 0.2);
     color: #8bc34a;
 }
 
-.nag-role-checklist-row.is-in-roster {
+.rcb-role-checklist-row.is-in-roster {
     cursor: default;
     opacity: 0.5;
 }
 
-.nag-role-checklist-row.is-in-roster:hover {
+.rcb-role-checklist-row.is-in-roster:hover {
     background: none;
 }
 
-.nag-role-checklist-row.is-in-roster input {
+.rcb-role-checklist-row.is-in-roster input {
     cursor: default;
 }
 
-.nag-role-checklist-skins {
+.rcb-role-checklist-skins {
     margin-top: 6px;
 }
 
-.nag-role-checklist-skins > summary {
+.rcb-role-checklist-skins > summary {
     min-height: 32px;
     line-height: 32px;
     font-size: 13px;
@@ -980,7 +980,7 @@
 }
 
 /* One fixed-size slot at the right of each row: thumbnail = has image, empty dashed box = no image. */
-.nag-role-thumb {
+.rcb-role-thumb {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -997,7 +997,7 @@
     cursor: pointer;
 }
 
-.nag-role-thumb img {
+.rcb-role-thumb img {
     display: block;
     width: 100%;
     height: 100%;
@@ -1007,25 +1007,25 @@
 }
 
 /* 中性灰虚线：酒馆默认边框色是半透明黑，在深色主题上看不见 */
-.nag-role-thumb.is-empty {
+.rcb-role-thumb.is-empty {
     border: 1px dashed rgba(150, 150, 150, 0.8);
     background: transparent;
     cursor: help;
     font-size: 0.9em;
 }
 
-.nag-role-thumb.is-ambiguous {
+.rcb-role-thumb.is-ambiguous {
     border-color: #ffc107;
     color: #ffc107;
     opacity: 0.9;
 }
 
-.nag-role-thumb.is-disabled img {
+.rcb-role-thumb.is-disabled img {
     filter: grayscale(1);
     opacity: 0.35;
 }
 
-.nag-role-thumb.is-disabled::after {
+.rcb-role-thumb.is-disabled::after {
     position: absolute;
     inset: 0;
     display: flex;
@@ -1041,7 +1041,7 @@
    这两个属性都会让 html 成为 position:fixed 的包含块，固定定位不再贴住视口，
    弹层会被"甩"到屏幕外、尺寸也跟着文档走。top layer 不受任何祖先的
    transform / overflow / z-index 影响，是唯一稳定的做法。 */
-.nag-role-image-preview-layer {
+.rcb-role-image-preview-layer {
     position: fixed;
     inset: 0;
     z-index: 100000;
@@ -1062,23 +1062,23 @@
     overscroll-behavior: contain;
 }
 
-.nag-role-image-preview-layer[hidden] {
+.rcb-role-image-preview-layer[hidden] {
     display: none;
 }
 
-.nag-role-image-preview-layer:not([open]) {
+.rcb-role-image-preview-layer:not([open]) {
     display: none;
 }
 
-.nag-role-image-preview-layer[open] {
+.rcb-role-image-preview-layer[open] {
     display: flex;
 }
 
-.nag-role-image-preview-layer::backdrop {
+.rcb-role-image-preview-layer::backdrop {
     background: rgba(0, 0, 0, 0.85);
 }
 
-.nag-role-image-preview-dialog {
+.rcb-role-image-preview-dialog {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -1092,7 +1092,7 @@
 }
 
 /* 图片只占剩下的高度，object-fit 保证它永远完整落在屏幕内 */
-.nag-role-image-preview-dialog > img {
+.rcb-role-image-preview-dialog > img {
     display: block;
     flex: 1 1 0;
     width: auto;
@@ -1105,12 +1105,12 @@
     margin: 0 auto;
 }
 
-.nag-role-image-preview-layer.is-disabled .nag-role-image-preview-dialog > img {
+.rcb-role-image-preview-layer.is-disabled .rcb-role-image-preview-dialog > img {
     opacity: 0.5;
 }
 
-/* 底部信息条与关闭按钮沿用插件弹窗（.nag-modal）的底色、边框和关闭按钮样式 */
-.nag-role-image-preview-bar {
+/* 底部信息条与关闭按钮沿用插件弹窗（.rcb-modal）的底色、边框和关闭按钮样式 */
+.rcb-role-image-preview-bar {
     display: flex;
     flex: 0 0 auto;
     flex-wrap: wrap;
@@ -1127,14 +1127,14 @@
     font-size: 13px;
 }
 
-.nag-role-image-preview-caption {
+.rcb-role-image-preview-caption {
     flex: 1 1 auto;
     min-width: 0;
     text-align: center;
     overflow-wrap: anywhere;
 }
 
-.nag-role-image-preview-bar .menu_button {
+.rcb-role-image-preview-bar .menu_button {
     flex: 0 0 auto;
     margin: 0;
     padding: 6px 10px;
@@ -1143,7 +1143,7 @@
     white-space: nowrap;
 }
 
-.nag-role-image-preview-close {
+.rcb-role-image-preview-close {
     position: absolute;
     z-index: 1;
     top: 4px;
@@ -1163,104 +1163,104 @@
     transition: all 0.2s;
 }
 
-.nag-role-image-preview-close:hover {
+.rcb-role-image-preview-close:hover {
     background: rgba(255, 100, 100, 0.3);
     color: #ff6b6b;
 }
 
 @media (max-width: 600px) {
-    .nag-role-image-preview-layer {
+    .rcb-role-image-preview-layer {
         padding: 4px;
         padding-top: max(4px, env(safe-area-inset-top));
         padding-bottom: max(4px, env(safe-area-inset-bottom));
     }
 
-    .nag-role-image-preview-bar {
+    .rcb-role-image-preview-bar {
         width: 100%;
         padding: 6px 8px;
     }
 
     /* 手机一行放不下「名单名 → 图片名 + 按钮」：让按钮独占一行，
        既不会被压成竖排，也给手指留出足够点击高度 */
-    .nag-role-image-preview-caption {
+    .rcb-role-image-preview-caption {
         flex: 1 1 100%;
         font-size: 12px;
     }
 
-    .nag-role-image-preview-bar .menu_button {
+    .rcb-role-image-preview-bar .menu_button {
         flex: 1 1 auto;
         min-height: 40px;
     }
 
-    .nag-role-image-preview-close {
+    .rcb-role-image-preview-close {
         width: 40px;
         height: 40px;
         font-size: 18px;
     }
 }
 
-.nag-role-correction-actions {
+.rcb-role-correction-actions {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 4px;
 }
 
-.nag-role-correction-actions button {
+.rcb-role-correction-actions button {
     margin: 0;
     padding: 3px 6px;
 }
-.nag-role-comparison p {
+.rcb-role-comparison p {
     text-align: left;
 }
-.nag-comparison-versions {
+.rcb-comparison-versions {
     display: flex;
     gap: 8px;
     align-items: flex-start;
 }
-.nag-comparison-versions details {
+.rcb-comparison-versions details {
     flex: 1;
     min-width: 0;
     text-align: left;
 }
-.nag-comparison-versions pre {
+.rcb-comparison-versions pre {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     max-height: 45vh;
     overflow: auto;
 }
 @media (max-width: 600px) {
-    .nag-comparison-versions {
+    .rcb-comparison-versions {
         flex-direction: column;
     }
-    .nag-comparison-versions details {
+    .rcb-comparison-versions details {
         width: 100%;
     }
 }
-.nag-merge-block {
+.rcb-merge-block {
     border: 1px solid var(--SmartThemeBorderColor);
     margin: 8px 0;
     padding: 8px;
     text-align: left;
 }
-.nag-merge-block label {
+.rcb-merge-block label {
     display: block;
     margin: 6px 0;
     padding: 8px;
     border-radius: 5px;
 }
-.nag-merge-block pre {
+.rcb-merge-block pre {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     margin: 4px 0;
 }
-.nag-merge-output {
+.rcb-merge-output {
     width: 100%;
     box-sizing: border-box;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     text-align: left;
 }
-.nag-merge-toolbar {
+.rcb-merge-toolbar {
     position: sticky;
     top: 0;
     z-index: 2;
@@ -1269,40 +1269,40 @@
     padding: 6px;
     background: var(--SmartThemeBlurTintColor, #222);
 }
-.nag-merge-actions {
+.rcb-merge-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
     width: 100%;
     align-items: center;
 }
-.nag-merge-actions .menu_button {
+.rcb-merge-actions .menu_button {
     flex: 0 0 auto;
     width: auto;
     min-width: max-content;
     max-width: 100%;
     white-space: nowrap;
 }
-.nag-role-comparison [hidden] {
+.rcb-role-comparison [hidden] {
     display: none !important;
 }
-.nag-merge-status {
+.rcb-merge-status {
     margin: 4px 0;
     font-size: 0.85em;
 }
-.nag-merge-original {
+.rcb-merge-original {
     background: rgba(180, 50, 50, 0.18);
 }
-.nag-merge-candidate {
+.rcb-merge-candidate {
     background: rgba(40, 150, 90, 0.18);
 }
-.nag-merge-context {
+.rcb-merge-context {
     opacity: 0.7;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 @media (max-width: 600px) {
-    .popup.nag-compare-dialog {
+    .popup.rcb-compare-dialog {
         width: 100dvw;
         max-width: 100dvw;
         height: 100dvh;
@@ -1311,7 +1311,7 @@
         padding: 4px;
         border-radius: 0;
     }
-    .popup.nag-compare-dialog .popup-content {
+    .popup.rcb-compare-dialog .popup-content {
         padding: 0 4px;
     }
 }
@@ -1320,7 +1320,7 @@
    🗂️ 已完成角色名录
    ============================================ */
 
-.nag-archive-list {
+.rcb-archive-list {
     height: 220px;
     min-height: 100px;
     max-height: 75vh;
@@ -1331,7 +1331,7 @@
     background: rgba(0, 0, 0, 0.15);
 }
 
-.nag-archive-row {
+.rcb-archive-row {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1339,24 +1339,24 @@
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.nag-archive-row:last-child {
+.rcb-archive-row:last-child {
     border-bottom: none;
 }
 
-.nag-archive-name {
+.rcb-archive-name {
     flex: 1;
     overflow-wrap: anywhere;
     font-size: 0.92em;
 }
 
-.nag-archive-row .nag-archive-remove {
+.rcb-archive-row .rcb-archive-remove {
     flex: none;
     padding: 0 8px;
     font-size: 0.85em;
 }
 
 /* 失败原因标记：点一下用提示条显示完整错误 */
-.nag-role-failure {
+.rcb-role-failure {
     color: #e74c3c;
     cursor: pointer;
 }
@@ -1370,7 +1370,7 @@
     overflow-y: auto;
 }
 
-#nag-parked-list.ttw-memory-queue {
+#rcb-parked-list.ttw-memory-queue {
     height: 160px;
     min-height: 80px;
 }

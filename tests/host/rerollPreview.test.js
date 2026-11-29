@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { CARD, fixture } from './stRerollFixture.js';
+import { getRoleReceipt } from '../../src/core/identity.js';
 
 const versions = (n) => CARD(`乙新${n}`);
 const memoryStorage = () => {
@@ -131,8 +132,8 @@ it('accepts the displayed candidate into the original position and removes the o
     expect(message().swipe_info).toHaveLength(3);
     expect(message().swipe_id).toBe(1);
     expect(message().mes).toBe(versions(1));
-    expect(message().swipe_info[1].extra.nag_role_batch).toMatchObject({ itemId: 'role1', status: 'complete' });
-    expect(message().swipe_info[1].extra.nag_role_batch.previewId).toBeUndefined();
+    expect(getRoleReceipt(message().swipe_info[1].extra)).toMatchObject({ itemId: 'role1', status: 'complete' });
+    expect(getRoleReceipt(message().swipe_info[1].extra).previewId).toBeUndefined();
     expect(f.getDisk()[2].swipes).toEqual(message().swipes);
     expect(f.batch.preview).toBeNull();
     expect(f.batch.items[1]).toMatchObject({ swipe: 1, processed: true, failed: false });
@@ -186,7 +187,7 @@ it('keeps the new version comparable when another page metadata changes during a
     };
     await r.runner.rerollSelected();
     expect(f.getDisk()[2].swipes).toEqual([...ORIGINAL, versions(1)]);
-    expect(f.getDisk()[2].swipe_info[3].extra.nag_role_batch.previewId).toBe(f.batch.preview.id);
+    expect(getRoleReceipt(f.getDisk()[2].swipe_info[3].extra).previewId).toBe(f.batch.preview.id);
     expect(await f.getHost().getRoleComparison(f.batch)).toMatchObject({
         original: ORIGINAL[1],
         candidate: versions(1),
@@ -203,7 +204,7 @@ it('offers a completed but structurally incomplete reply for manual review', asy
     await r.runner.rerollSelected();
     expect(f.getDisk()[2].swipes).toEqual([...ORIGINAL, partial]);
     expect(f.getHost().rolePreview(f.batch).candidates).toEqual([3]);
-    expect(f.getDisk()[2].swipe_info[3].extra.nag_role_batch.status).toBe('invalid');
+    expect(getRoleReceipt(f.getDisk()[2].swipe_info[3].extra).status).toBe('invalid');
 });
 
 it('preserves a tail reply without linking it when its attempt cannot be verified', async () => {
@@ -211,7 +212,7 @@ it('preserves a tail reply without linking it when its attempt cannot be verifie
     const r = f.makeRunner({ rerollConfirm: false });
     const save = f.context.saveChat;
     f.context.saveChat = async () => {
-        const receipt = f.context.chat[2].swipe_info[3]?.extra?.nag_role_batch;
+        const receipt = getRoleReceipt(f.context.chat[2].swipe_info[3]?.extra);
         if (receipt) receipt.attemptId = 'different-attempt';
         return save();
     };
@@ -225,7 +226,7 @@ it('does not announce a successful preview if the candidate no longer has its pr
     const { f, r } = setup();
     const save = f.context.saveChat;
     f.context.saveChat = async () => {
-        const receipt = f.context.chat[2].swipe_info[3]?.extra?.nag_role_batch;
+        const receipt = getRoleReceipt(f.context.chat[2].swipe_info[3]?.extra);
         if (receipt) delete receipt.previewId;
         return save();
     };

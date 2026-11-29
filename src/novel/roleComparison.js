@@ -143,10 +143,10 @@ export function renderMergeControls(plan) {
             const after = plan[position + 1]?.type === 'equal' ? plan[position + 1].lines[0] : '';
             const text = (lines) => (lines.length ? escapeHtml(lines.join('\n')) : '（此版本无内容）');
             const number = index++;
-            return `<fieldset class="nag-merge-block"><legend>差异 ${number + 1}</legend>${before ? `<div class="nag-merge-context">${escapeHtml(before)}</div>` : ''}<label class="nag-merge-original"><input type="checkbox" name="nag-merge-${number}" value="original"> 选原版<pre>${text(group.original)}</pre></label><label class="nag-merge-candidate"><input type="checkbox" name="nag-merge-${number}" value="candidate" checked> 选新版<pre>${text(group.candidate)}</pre></label>${after ? `<div class="nag-merge-context">${escapeHtml(after)}</div>` : ''}</fieldset>`;
+            return `<fieldset class="rcb-merge-block"><legend>差异 ${number + 1}</legend>${before ? `<div class="rcb-merge-context">${escapeHtml(before)}</div>` : ''}<label class="rcb-merge-original"><input type="checkbox" name="rcb-merge-${number}" value="original"> 选原版<pre>${text(group.original)}</pre></label><label class="rcb-merge-candidate"><input type="checkbox" name="rcb-merge-${number}" value="candidate" checked> 选新版<pre>${text(group.candidate)}</pre></label>${after ? `<div class="rcb-merge-context">${escapeHtml(after)}</div>` : ''}</fieldset>`;
         })
         .join('');
-    return `<div class="nag-merge-panel"><div class="nag-merge-toolbar"><div class="nag-merge-actions"><button type="button" class="menu_button nag-merge-preview">预览合并结果</button><button type="button" class="menu_button nag-merge-back" hidden>返回选择</button><button type="button" class="menu_button nag-merge-save" disabled>保存为合并候选</button></div><p class="nag-merge-status" aria-live="polite">每段可勾选原版、新版或两者；都不勾选则删除该段。两者都选时原版在前。默认选新版，请检查预览中的重复字段。</p></div><div class="nag-merge-blocks">${sections}</div><pre class="nag-merge-output" hidden aria-label="合并结果预览"></pre></div>`;
+    return `<div class="rcb-merge-panel"><div class="rcb-merge-toolbar"><div class="rcb-merge-actions"><button type="button" class="menu_button rcb-merge-preview">预览合并结果</button><button type="button" class="menu_button rcb-merge-back" hidden>返回选择</button><button type="button" class="menu_button rcb-merge-save" disabled>保存为合并候选</button></div><p class="rcb-merge-status" aria-live="polite">每段可勾选原版、新版或两者；都不勾选则删除该段。两者都选时原版在前。默认选新版，请检查预览中的重复字段。</p></div><div class="rcb-merge-blocks">${sections}</div><pre class="rcb-merge-output" hidden aria-label="合并结果预览"></pre></div>`;
 }
 
 /** Build a bounded comparison; never render character content as executable HTML. */
@@ -167,5 +167,5 @@ export function renderRoleComparison({ name, original, candidate, originalIndex,
     const display = (text) =>
         escapeHtml(text.slice(0, MAX_TEXT)) + (text.length > MAX_TEXT ? '\n……（内容过长，后续未显示）' : '');
     const plan = buildRoleMergePlan(original, candidate);
-    return `<div class="nag-role-comparison"><p>角色：${escapeHtml(name)}｜原版第 ${originalIndex + 1} 页｜候选第 ${candidateIndex + 1} 页</p>${diff}${renderMergeControls(plan)}<div class="nag-comparison-versions"><details><summary>查看原版全文</summary><pre>${display(original)}</pre></details><details><summary>查看候选版全文</summary><pre>${display(candidate)}</pre></details></div></div>`;
+    return `<div class="rcb-role-comparison"><p>角色：${escapeHtml(name)}｜原版第 ${originalIndex + 1} 页｜候选第 ${candidateIndex + 1} 页</p>${diff}${renderMergeControls(plan)}<div class="rcb-comparison-versions"><details><summary>查看原版全文</summary><pre>${display(original)}</pre></details><details><summary>查看候选版全文</summary><pre>${display(candidate)}</pre></details></div></div>`;
 }
