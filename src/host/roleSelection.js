@@ -1,3 +1,4 @@
+import { getRoleReceipt, getRoleReceiptAt } from '../core/identity.js';
 import { extractRoleCardNames } from '../novel/tagFilters.js';
 import { matchRoleCardToCandidates } from '../novel/roleBatchState.js';
 
@@ -6,7 +7,7 @@ export function selectedRole(batch, message) {
     if (!batch || !message || message.is_user || message.is_system) return null;
     const index = message.swipe_id ?? 0;
     if (!Number.isInteger(index) || typeof message.swipes?.[index] !== 'string') return null;
-    const receipt = message.swipe_info?.[index]?.extra?.nag_role_batch ?? message.extra?.nag_role_batch;
+    const receipt = getRoleReceiptAt(message, index) ?? getRoleReceipt(message?.extra);
     const candidates = [...(batch.items || []), ...(batch.history || [])];
     let matches = [];
     // Trial candidates of a pending preview are never a role's bound result.
@@ -36,7 +37,7 @@ export function resolveRerollTarget(batch, chat, identity, { rosterNames = [], w
     const swipes = Array.isArray(message.swipes) && message.swipes.length ? message.swipes : [message.mes];
     if (!Number.isInteger(index) || index < 0 || index >= swipes.length || typeof swipes[index] !== 'string')
         return null;
-    const receipt = message.swipe_info?.[index]?.extra?.nag_role_batch ?? message.extra?.nag_role_batch;
+    const receipt = getRoleReceiptAt(message, index) ?? getRoleReceipt(message?.extra);
     if (receipt?.previewId) return null;
 
     if (sameBatch) {
@@ -130,10 +131,10 @@ export function createRoleSelectionUI({
         const canReroll =
             !!(bound || resolved) && !pendingPreview && Number.isInteger(floor) && chat?.length === floor + 1;
         const document = globalThis.document;
-        for (const button of document.querySelectorAll('.nag-reroll-role')) {
+        for (const button of document.querySelectorAll('.rcb-reroll-role')) {
             if (!canReroll || button.closest('.mes')?.getAttribute('mesid') !== String(floor)) button.remove();
         }
-        for (const button of document.querySelectorAll('.nag-preview-action')) {
+        for (const button of document.querySelectorAll('.rcb-preview-action')) {
             if (!pendingPreview || button.closest('.mes')?.getAttribute('mesid') !== String(floor)) button.remove();
         }
         if (pendingPreview) renderPreviewButtons(floor, previewState);
@@ -188,11 +189,11 @@ export function createRoleSelectionUI({
             onRefresh?.();
             return;
         }
-        let button = container.querySelector('.nag-reroll-role');
+        let button = container.querySelector('.rcb-reroll-role');
         if (!button) {
             button = document.createElement('button');
             button.type = 'button';
-            button.className = 'nag-reroll-role menu_button';
+            button.className = 'rcb-reroll-role menu_button';
             button.addEventListener('click', (event) => {
                 event.stopPropagation();
                 void onReroll();
@@ -209,11 +210,11 @@ export function createRoleSelectionUI({
         const container = document.querySelector(`#chat .mes[mesid="${floor}"] .mes_buttons`);
         if (!container) return;
         for (const [action, label] of PREVIEW_BUTTONS) {
-            let button = container.querySelector(`.nag-preview-${action}`);
+            let button = container.querySelector(`.rcb-preview-${action}`);
             if (!button) {
                 button = document.createElement('button');
                 button.type = 'button';
-                button.className = `nag-preview-action nag-preview-${action} menu_button`;
+                button.className = `rcb-preview-action rcb-preview-${action} menu_button`;
                 button.addEventListener('click', (event) => {
                     event.stopPropagation();
                     void onPreview[action]?.();
@@ -282,7 +283,7 @@ export function createRoleSelectionUI({
             disposed = true;
             clearPrompt();
             for (const [event, listener] of subscriptions) source?.removeListener(event, listener);
-            for (const button of globalThis.document.querySelectorAll('.nag-reroll-role, .nag-preview-action'))
+            for (const button of globalThis.document.querySelectorAll('.rcb-reroll-role, .rcb-preview-action'))
                 button.remove();
         },
     };

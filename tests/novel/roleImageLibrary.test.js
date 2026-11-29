@@ -110,7 +110,7 @@ function createHost() {
         uploads,
         deletes,
         uploadRoleImage: async (blob, id, extension) => {
-            const path = `/user/images/novel-auto-generator-role-images/${id}.${extension}`;
+            const path = `/user/images/st-role-card-batch-role-images/${id}.${extension}`;
             uploads.push({ path, size: blob.size, type: blob.type });
             return path;
         },
@@ -131,7 +131,7 @@ function library(items, workNames = ['绝区零', 'ZZZ', 'Zenless Zone Zero']) {
         workName: workNames[0],
         workNames,
         items: items.map((item, index) => ({
-            path: `/user/images/novel-auto-generator-role-images/${index}.png`,
+            path: `/user/images/st-role-card-batch-role-images/${index}.png`,
             aliases: [],
             fileName: item.name,
             ...item,
@@ -368,7 +368,7 @@ describe('importRoleImageZip', () => {
         for (const prefix of ['绝区零/', 'images/绝区零/']) {
             const result = await importRoleImageZip(zipFile(zzzEntries(prefix)), createHost(), options);
             expect(result.imported, prefix).toBe(4);
-            expect(result.library.items[0].path).toMatch(/novel-auto-generator-role-images/);
+            expect(result.library.items[0].path).toMatch(/st-role-card-batch-role-images/);
         }
     });
 

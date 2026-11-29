@@ -18,28 +18,28 @@ try {
     page.setDefaultTimeout(15000);
     const restartBatch = async () => {
         await page.waitForFunction(() => {
-            const button = document.getElementById('nag-btn-restart-role');
+            const button = document.getElementById('rcb-btn-restart-role');
             return button && !button.disabled;
         });
-        await page.evaluate(() => document.getElementById('nag-btn-restart-role').click());
+        await page.evaluate(() => document.getElementById('rcb-btn-restart-role').click());
         const dialog = page.locator('dialog[open]').filter({ hasText: '从头生成全部角色' }).last();
         await dialog.waitFor({ state: 'visible' });
         await dialog.locator('.popup-button-ok').dispatchEvent('click');
         await page.waitForFunction(() => {
-            const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
-            const recovery = JSON.parse(localStorage.getItem('novel-auto-generator:role-batch:v1') || 'null');
+            const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
+            const recovery = JSON.parse(localStorage.getItem('st-role-card-batch:role-batch:v1') || 'null');
             return !settings.roleBatch && recovery?.cleared === true;
         });
     };
     const startAndWait = async () => {
         const previousRevision = await page.evaluate(
-            () => window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].roleBatch?.revision ?? -1,
+            () => window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].roleBatch?.revision ?? -1,
         );
-        await page.evaluate(() => window.jQuery('#nag-btn-start').triggerHandler('click'));
+        await page.evaluate(() => window.jQuery('#rcb-btn-start').triggerHandler('click'));
         await page.waitForFunction(
             (revision) => {
-                const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
-                const start = document.getElementById('nag-btn-start');
+                const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
+                const start = document.getElementById('rcb-btn-start');
                 return (
                     settings.roleBatch &&
                     settings.roleBatch.revision > revision &&
@@ -54,9 +54,9 @@ try {
     };
     const resetKeep = async () => {
         await page.evaluate(async () => {
-            await window.jQuery('#nag-btn-reset').triggerHandler('click');
+            await window.jQuery('#rcb-btn-reset').triggerHandler('click');
         });
-        await page.waitForFunction(() => !document.getElementById('nag-btn-reset')?.disabled);
+        await page.waitForFunction(() => !document.getElementById('rcb-btn-reset')?.disabled);
     };
     const connect = async () => {
         await page.locator('#api_button_openai').dispatchEvent('click');
@@ -83,8 +83,8 @@ try {
             const message = payload.chat.at(-1);
             saves.push({
                 body: message.mes?.match(/ROLE_RESULT_\d+/)?.[0],
-                extra: message.extra?.nag_role_batch,
-                receipts: message.swipe_info?.map((info) => info?.extra?.nag_role_batch),
+                extra: message.extra?.rcb_role_batch ?? message.extra?.nag_role_batch,
+                receipts: message.swipe_info?.map((info) => info?.extra?.rcb_role_batch ?? info?.extra?.nag_role_batch),
             });
         } catch (error) {
             console.error('Cannot inspect synthetic save', error.message);
@@ -303,7 +303,7 @@ try {
                             types: c.chat.map((message) => !!message.is_user),
                             hasExpectedPrompt: c.chat[1]?.mes.includes('小助手生成角色'),
                             swipes: c.chat[2]?.swipes?.length,
-                            batch: c.extensionSettings['novel-auto-generator'].roleBatch?.items.map((item) => ({
+                            batch: c.extensionSettings['st-role-card-batch'].roleBatch?.items.map((item) => ({
                                 name: item.name,
                                 processed: item.processed,
                                 failed: item.failed,
@@ -318,7 +318,7 @@ try {
     await page.locator('#CharID' + (await showFixture())).dispatchEvent('click');
     await page.waitForFunction(() => SillyTavern.getContext().chat.length > 0);
     await page
-        .waitForFunction(() => document.getElementById('nag-set-mode'))
+        .waitForFunction(() => document.getElementById('rcb-set-mode'))
         .catch((error) => {
             console.error(JSON.stringify({ initializationErrors: errors }));
             throw error;
@@ -343,23 +343,23 @@ try {
         c.chat.push(message);
         c.addOneMessage(message);
         await c.saveChat();
-        const mode = document.getElementById('nag-set-mode');
+        const mode = document.getElementById('rcb-set-mode');
         mode.value = 'role-batch';
         mode.dispatchEvent(new Event('change'));
         for (const [id, value] of Object.entries({
-            'nag-set-total': '3',
-            'nag-set-prompt': '角色甲\n角色乙\n角色丙',
-            'nag-set-reply-wait': '1',
+            'rcb-set-total': '3',
+            'rcb-set-prompt': '角色甲\n角色乙\n角色丙',
+            'rcb-set-reply-wait': '1',
         })) {
             const node = document.getElementById(id);
             node.value = value;
-            if (id === 'nag-set-prompt') node.dispatchEvent(new Event('input', { bubbles: true }));
+            if (id === 'rcb-set-prompt') node.dispatchEvent(new Event('input', { bubbles: true }));
             node.dispatchEvent(new Event('change', { bubbles: true }));
         }
     });
     // Each run starts with ordinary rendering; the isolation matrix enables its own switch.
     await page.evaluate(async () => {
-        const toggle = window.jQuery('#nag-set-isolate-result');
+        const toggle = window.jQuery('#rcb-set-isolate-result');
         if (toggle.prop('checked')) {
             toggle.prop('checked', false);
             await toggle.triggerHandler('change');
@@ -367,7 +367,7 @@ try {
     });
     await restartBatch();
     // A previous manual stop must not leave the next generation using an aborted core controller.
-    await page.locator('#nag-btn-clear-errors').dispatchEvent('click');
+    await page.locator('#rcb-btn-clear-errors').dispatchEvent('click');
     if (process.env.SMOKE_WORKBENCH === '1') {
         assert.deepEqual(errors, []);
         console.log(JSON.stringify({ passed: true, host: 'SillyTavern', requests: requests.length }));
@@ -378,8 +378,8 @@ try {
     await startAndWait().catch(async (error) => {
         console.error(
             await page.evaluate(() => ({
-                progress: document.getElementById('nag-progress-text').textContent,
-                statuses: document.getElementById('nag-role-results').textContent,
+                progress: document.getElementById('rcb-progress-text').textContent,
+                statuses: document.getElementById('rcb-role-results').textContent,
                 notices: document.querySelector('#toast-container')?.textContent,
             })),
         );
@@ -391,7 +391,7 @@ try {
             floors: c.chat.length,
             prompt: c.chat[1].mes,
             replies: c.chat[2].swipes,
-            ui: document.getElementById('nag-role-results').textContent,
+            ui: document.getElementById('rcb-role-results').textContent,
         };
     });
     assert.equal(requests.length, 3);
@@ -425,12 +425,12 @@ try {
         process.exit(0);
     }
     if (process.env.SMOKE_ARCHIVE_ONLY === '1') {
-        await page.locator('#nag-role-correction-toggle').dispatchEvent('click');
+        await page.locator('#rcb-role-correction-toggle').dispatchEvent('click');
         await page
-            .locator('#nag-role-results .nag-role-status-set[data-index="0"][data-status="failed"]')
+            .locator('#rcb-role-results .rcb-role-status-set[data-index="0"][data-status="failed"]')
             .dispatchEvent('click');
         await page.waitForFunction(() => {
-            const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
+            const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
             return (
                 settings.roleBatch?.items[0]?.manualStatus === 'failed' &&
                 settings.roleBatch.items[0].failed &&
@@ -438,12 +438,12 @@ try {
                 !settings.isRunning
             );
         });
-        assert.ok((await page.locator('#nag-role-results').textContent()).includes('❌'));
+        assert.ok((await page.locator('#rcb-role-results').textContent()).includes('❌'));
         await startAndWait();
         assert.equal(requests.length, 4, 'Manual failure retries despite the old archive entry');
         assert.equal(
             await page.evaluate(() => {
-                const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
+                const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
                 const item = settings.roleBatch.items[0];
                 return (
                     item.processed &&
@@ -456,17 +456,17 @@ try {
         );
 
         const archiveIndex = await page.evaluate(() =>
-            window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].roleArchive.indexOf('角色甲'),
+            window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].roleArchive.indexOf('角色甲'),
         );
         await page
-            .locator(`#nag-archive-list .nag-archive-remove[data-index="${archiveIndex}"]`)
+            .locator(`#rcb-archive-list .rcb-archive-remove[data-index="${archiveIndex}"]`)
             .dispatchEvent('click');
         await page.waitForFunction(() => {
-            const item = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].roleBatch.items[0];
+            const item = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].roleBatch.items[0];
             return item.processed === false && item.failed === false && item.manualStatus === null && !item.archived;
         });
         assert.ok(
-            (await page.locator('#nag-role-results').locator('.ttw-memory-item').nth(0).textContent()).includes('⏳'),
+            (await page.locator('#rcb-role-results').locator('.ttw-memory-item').nth(0).textContent()).includes('⏳'),
         );
         const repliesBeforeDeleteRetry = await page.evaluate(() => ({
             floors: window.SillyTavern.getContext().chat.length,
@@ -489,29 +489,29 @@ try {
             floors: window.SillyTavern.getContext().chat.length,
             swipes: [...window.SillyTavern.getContext().chat[2].swipes],
         }));
-        await page.locator('#nag-btn-archive-clear').dispatchEvent('click');
+        await page.locator('#rcb-btn-archive-clear').dispatchEvent('click');
         const cancelDialog = page.locator('dialog[open]').filter({ hasText: '清空已完成角色名录' }).last();
         await cancelDialog.waitFor();
         assert.ok((await cancelDialog.textContent()).includes('已生成的角色会改为待生成，不会删除角色卡或回复'));
         const beforeCancel = await page.evaluate(() => {
-            const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
+            const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
             return { archive: [...settings.roleArchive], items: structuredClone(settings.roleBatch.items) };
         });
         await cancelDialog.locator('.popup-button-cancel').dispatchEvent('click');
         await page.waitForFunction(() => !document.querySelector('dialog[open]'));
         assert.deepEqual(
             await page.evaluate(() => {
-                const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
+                const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
                 return { archive: settings.roleArchive, items: settings.roleBatch.items };
             }),
             beforeCancel,
         );
-        await page.locator('#nag-btn-archive-clear').dispatchEvent('click');
+        await page.locator('#rcb-btn-archive-clear').dispatchEvent('click');
         const confirmDialog = page.locator('dialog[open]').filter({ hasText: '清空已完成角色名录' }).last();
         await confirmDialog.waitFor();
         await confirmDialog.locator('.popup-button-ok').dispatchEvent('click');
         await page.waitForFunction(() => {
-            const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
+            const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
             return (
                 settings.roleArchive.length === 0 &&
                 settings.roleBatch.items.every(
@@ -532,38 +532,37 @@ try {
 
         const setRoster = (names) =>
             page.evaluate((names) => {
-                const prompt = document.getElementById('nag-set-prompt');
+                const prompt = document.getElementById('rcb-set-prompt');
                 prompt.value = names.join('\n');
                 prompt.dispatchEvent(new Event('input', { bubbles: true }));
                 prompt.dispatchEvent(new Event('change', { bubbles: true }));
             }, names);
         await page
-            .locator('#nag-role-results .nag-role-status-set[data-index="0"][data-status="failed"]')
+            .locator('#rcb-role-results .rcb-role-status-set[data-index="0"][data-status="failed"]')
             .dispatchEvent('click');
         await page.waitForFunction(() => {
-            const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
+            const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
             return settings.roleBatch.items[0].manualStatus === 'failed' && !settings.roleArchive.includes('角色甲');
         });
         await setRoster(['角色甲', '角色乙', '角色丙', '名录跳过']);
         await page.waitForFunction(() =>
-            window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].roleBatch.names.includes(
+            window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].roleBatch.names.includes(
                 '名录跳过',
             ),
         );
         await page.evaluate(() => {
-            const input = document.getElementById('nag-archive-input');
+            const input = document.getElementById('rcb-archive-input');
             input.value = '角色甲\n名录跳过';
             input.dispatchEvent(new Event('input', { bubbles: true }));
         });
-        await page.locator('#nag-btn-archive-add').dispatchEvent('click');
+        await page.locator('#rcb-btn-archive-add').dispatchEvent('click');
         await page.waitForFunction(() => {
-            const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
+            const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
             return settings.roleArchive.includes('角色甲') && settings.roleArchive.includes('名录跳过');
         });
         assert.equal(
             await page.evaluate(() => {
-                const item =
-                    window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].roleBatch.items[0];
+                const item = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].roleBatch.items[0];
                 return item.manualStatus === 'failed' && item.failed;
             }),
             true,
@@ -576,7 +575,7 @@ try {
             'Start retries the manual failure and skips only the unprocessed archive item',
         );
         const finalItems = await page.evaluate(
-            () => window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].roleBatch.items,
+            () => window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].roleBatch.items,
         );
         assert.equal(finalItems[0].manualStatus, null);
         assert.equal(finalItems[3].archived, true);
@@ -593,18 +592,18 @@ try {
     await restartBatch();
     await page.evaluate(() => {
         for (const [id, value] of Object.entries({
-            'nag-set-prompt': '无响应角色\n不会执行的角色',
-            'nag-set-total': '2',
+            'rcb-set-prompt': '无响应角色\n不会执行的角色',
+            'rcb-set-total': '2',
         })) {
             const node = document.getElementById(id);
             node.value = value;
-            if (id === 'nag-set-prompt') node.dispatchEvent(new Event('input', { bubbles: true }));
+            if (id === 'rcb-set-prompt') node.dispatchEvent(new Event('input', { bubbles: true }));
             node.dispatchEvent(new Event('change', { bubbles: true }));
         }
     });
     await startAndWait();
     const failure = await page.evaluate(
-        () => window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].roleBatch,
+        () => window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].roleBatch,
     );
     assert.equal(requests.length, 6, 'Exactly three empty attempts, no request for the next name');
     assert.equal(failure.index, 0);
@@ -619,7 +618,7 @@ try {
     await restartBatch();
     await startAndWait();
     const streamFailure = await page.evaluate(
-        () => window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].roleBatch,
+        () => window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].roleBatch,
     );
     assert.equal(streamFailure.index, 0, 'A swallowed streaming error must not count as a generated character');
     assert.equal(streamFailure.items[0].failed, true);
@@ -632,13 +631,13 @@ try {
     assert.deepEqual(afterFailure.replies, result.replies, 'Failed retries must preserve all completed pages');
     assert.equal(afterFailure.prompt, result.prompt);
     const errorRecords = await page.evaluate(
-        () => window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].errorLog,
+        () => window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].errorLog,
     );
     assert.equal(errorRecords.length, 6, 'Only the six failed attempts are recorded');
     assert.ok(errorRecords.every((entry) => entry.phase && entry.attempt && entry.roleIndex === 1));
     assert.ok(!JSON.stringify(errorRecords).includes('ROLE_RESULT_'));
     const downloaded = page.waitForEvent('download');
-    await page.locator('#nag-btn-error-log').dispatchEvent('click');
+    await page.locator('#rcb-btn-error-log').dispatchEvent('click');
     const download = await downloaded;
     const downloadedLog = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
     assert.equal(downloadedLog.errors.length, 6);
@@ -652,7 +651,7 @@ try {
     const held = new Promise((resolve) => {
         onHeld = resolve;
     });
-    await page.evaluate(() => document.getElementById('nag-btn-start').click());
+    await page.evaluate(() => document.getElementById('rcb-btn-start').click());
     await Promise.race([
         held,
         new Promise((_, reject) => setTimeout(() => reject(new Error('Stop-test request did not start')), 15000)),
@@ -661,7 +660,7 @@ try {
     holdResponse = false;
     releaseResponse();
     await page.waitForFunction(
-        () => !window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].isRunning,
+        () => !window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].isRunning,
     );
     await page.waitForFunction(
         () => {
@@ -674,16 +673,16 @@ try {
     // Restart clears the uncertain stopped request without reconciling its aborted candidate.
     await restartBatch();
     await page.evaluate(() => {
-        for (const [id, value] of Object.entries({ 'nag-set-total': '1', 'nag-set-prompt': '停止后重新开始' })) {
+        for (const [id, value] of Object.entries({ 'rcb-set-total': '1', 'rcb-set-prompt': '停止后重新开始' })) {
             const element = document.getElementById(id);
             element.value = value;
-            if (id === 'nag-set-prompt') element.dispatchEvent(new Event('input', { bubbles: true }));
+            if (id === 'rcb-set-prompt') element.dispatchEvent(new Event('input', { bubbles: true }));
             element.dispatchEvent(new Event('change', { bubbles: true }));
         }
     });
     await startAndWait();
     const restarted = await page.evaluate(
-        () => window.SillyTavern.getContext().extensionSettings['novel-auto-generator'],
+        () => window.SillyTavern.getContext().extensionSettings['st-role-card-batch'],
     );
     assert.equal(restarted.roleBatch.index, 1, 'Manual stop, reset and start must dispatch a fresh request');
     assert.equal(requests.length, 11);
@@ -698,10 +697,10 @@ try {
         await core.saveSettings();
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => document.getElementById('nag-btn-error-log'));
+    await page.waitForFunction(() => document.getElementById('rcb-btn-error-log'));
     assert.equal(
         await page.evaluate(
-            () => window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].errorLog.length,
+            () => window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].errorLog.length,
         ),
         6,
     );
@@ -711,19 +710,19 @@ try {
     const initialRecovery = await page.evaluate(() => {
         const c = window.SillyTavern.getContext();
         return {
-            batch: c.extensionSettings['novel-auto-generator'].roleBatch,
-            pages: c.chat[2]?.swipe_info?.map((info) => info?.extra?.nag_role_batch),
+            batch: c.extensionSettings['st-role-card-batch'].roleBatch,
+            pages: c.chat[2]?.swipe_info?.map((info) => info?.extra?.rcb_role_batch ?? info?.extra?.nag_role_batch),
         };
     });
     const setNames = (names) =>
         page.evaluate((names) => {
             for (const [id, value] of Object.entries({
-                'nag-set-total': String(names.length),
-                'nag-set-prompt': names.join('\n'),
+                'rcb-set-total': String(names.length),
+                'rcb-set-prompt': names.join('\n'),
             })) {
                 const element = document.getElementById(id);
                 element.value = value;
-                if (id === 'nag-set-prompt') element.dispatchEvent(new Event('input', { bubbles: true }));
+                if (id === 'rcb-set-prompt') element.dispatchEvent(new Event('input', { bubbles: true }));
                 element.dispatchEvent(new Event('change', { bubbles: true }));
             }
         }, names);
@@ -736,7 +735,7 @@ try {
     const interrupted = new Promise((resolve) => {
         onHeld = resolve;
     });
-    await page.evaluate(() => document.getElementById('nag-btn-start').click());
+    await page.evaluate(() => document.getElementById('rcb-btn-start').click());
     let interruptedTimer;
     try {
         await Promise.race([
@@ -753,7 +752,7 @@ try {
             'Recovery interruption state:',
             await page.evaluate(() => {
                 const c = window.SillyTavern.getContext();
-                const s = c.extensionSettings['novel-auto-generator'];
+                const s = c.extensionSettings['st-role-card-batch'];
                 return {
                     connected: c.onlineStatus,
                     mode: s.generationMode,
@@ -771,14 +770,14 @@ try {
         clearTimeout(interruptedTimer);
     }
     const taskId = await page.evaluate(
-        () => window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].roleBatch.id,
+        () => window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].roleBatch.id,
     );
     const recoverySnapshot = () =>
         page.evaluate(() => {
             const c = window.SillyTavern.getContext();
             return {
-                items: c.extensionSettings['novel-auto-generator'].roleBatch.items,
-                pages: c.chat[2]?.swipe_info?.map((info) => info?.extra?.nag_role_batch),
+                items: c.extensionSettings['st-role-card-batch'].roleBatch.items,
+                pages: c.chat[2]?.swipe_info?.map((info) => info?.extra?.rcb_role_batch ?? info?.extra?.nag_role_batch),
             };
         });
     const beforeReload = await recoverySnapshot();
@@ -788,14 +787,12 @@ try {
     holdRole = null;
     releaseResponse();
     await reload;
-    await page.waitForFunction(() => document.getElementById('nag-btn-start'));
+    await page.waitForFunction(() => document.getElementById('rcb-btn-start'));
     await reopenChat();
     await connect();
     assert.equal(requests.length, 13, 'Reopening restores state without automatically starting the model');
     assert.equal(
-        await page.evaluate(
-            () => window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].roleBatch.id,
-        ),
+        await page.evaluate(() => window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].roleBatch.id),
         taskId,
     );
     const afterReload = await recoverySnapshot();
@@ -818,7 +815,7 @@ try {
     assert.ok(JSON.stringify(requests[14].messages).includes('恢复丙'));
     // Emulate a crash after native chat save but before the task's completion checkpoint.
     await page.evaluate(() => {
-        const key = 'novel-auto-generator:role-batch:v1';
+        const key = 'st-role-card-batch:role-batch:v1';
         const batch = JSON.parse(localStorage.getItem(key));
         batch.items.forEach((item) => {
             item.processed = false;
@@ -831,19 +828,19 @@ try {
         localStorage.setItem(key, JSON.stringify(batch));
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => document.getElementById('nag-btn-start'));
+    await page.waitForFunction(() => document.getElementById('rcb-btn-start'));
     await reopenChat();
     await connect();
     await startAndWait();
     assert.equal(requests.length, 15, 'Saved completion receipts prevent duplicate requests when progress is stale');
     await setNames(['恢复丙', '恢复丁', '恢复甲']);
-    const editedRows = await page.locator('#nag-role-results .ttw-memory-item').allTextContents();
+    const editedRows = await page.locator('#rcb-role-results .ttw-memory-item').allTextContents();
     assert.equal(editedRows.length, 3);
     assert.ok(editedRows[0].includes('恢复丙') && editedRows[0].includes('✅'));
     assert.ok(editedRows[1].includes('恢复丁') && !editedRows[1].includes('✅'));
     assert.ok(editedRows[2].includes('恢复甲') && editedRows[2].includes('✅'));
     assert.ok(editedRows.every((row) => !row.includes('恢复乙')));
-    assert.ok((await page.locator('#nag-progress-text').textContent()).startsWith('2 / 3'));
+    assert.ok((await page.locator('#rcb-progress-text').textContent()).startsWith('2 / 3'));
     await startAndWait();
     assert.equal(requests.length, 16);
     assert.ok(JSON.stringify(requests[15].messages).includes('恢复丁'));
@@ -854,12 +851,12 @@ try {
     await setNames(['恢复甲', '恢复乙', '恢复丙']);
     await startAndWait();
     assert.equal(requests.length, 19, 'Only an explicit confirmed restart regenerates all roles');
-    await page.locator('#nag-role-correction-toggle').dispatchEvent('click');
+    await page.locator('#rcb-role-correction-toggle').dispatchEvent('click');
     await page
-        .locator('#nag-role-results .nag-role-status-set[data-index="0"][data-status="failed"]')
+        .locator('#rcb-role-results .rcb-role-status-set[data-index="0"][data-status="failed"]')
         .dispatchEvent('click');
     await page.waitForFunction(() => {
-        const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
+        const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
         const item = settings.roleBatch?.items.find((entry) => entry.name === '恢复甲');
         return (
             item?.manualStatus === 'failed' &&
@@ -870,27 +867,27 @@ try {
     });
     assert.equal(
         await page.evaluate(() =>
-            window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].roleArchive.includes('恢复甲'),
+            window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].roleArchive.includes('恢复甲'),
         ),
         false,
         'A manual failure removes the matching archive name',
     );
-    assert.ok((await page.locator('#nag-role-results').textContent()).includes('❌'));
+    assert.ok((await page.locator('#rcb-role-results').textContent()).includes('❌'));
     await startAndWait();
     assert.equal(requests.length, 20, 'A manual failure overrides the matching archive entry and retries');
     assert.ok(
         await page.evaluate(() => {
-            const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
+            const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
             return settings.roleBatch.items.find((entry) => entry.name === '恢复甲')?.manualStatus === null;
         }),
     );
     const archivedIndex = await page.evaluate(() =>
-        window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].roleArchive.indexOf('恢复甲'),
+        window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].roleArchive.indexOf('恢复甲'),
     );
     assert.ok(archivedIndex >= 0, 'The generated role is present in the completed-role archive');
-    await page.locator(`#nag-archive-list .nag-archive-remove[data-index="${archivedIndex}"]`).dispatchEvent('click');
+    await page.locator(`#rcb-archive-list .rcb-archive-remove[data-index="${archivedIndex}"]`).dispatchEvent('click');
     await page.waitForFunction(() => {
-        const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
+        const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
         const item = settings.roleBatch?.items.find((entry) => entry.name === '恢复甲');
         return (
             item?.processed === false &&
@@ -903,42 +900,42 @@ try {
     });
     assert.equal(
         await page.evaluate(() =>
-            window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].roleArchive.includes('恢复甲'),
+            window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].roleArchive.includes('恢复甲'),
         ),
         false,
     );
-    assert.ok((await page.locator('#nag-role-results').textContent()).includes('⏳'));
+    assert.ok((await page.locator('#rcb-role-results').textContent()).includes('⏳'));
     await startAndWait();
     assert.equal(requests.length, 21, 'Deleting an archive entry updates status and requeues its role');
     const chatBeforeArchiveClear = await page.evaluate(() => {
         const message = window.SillyTavern.getContext().chat[2];
         return { floors: window.SillyTavern.getContext().chat.length, swipes: message?.swipes?.length };
     });
-    await page.locator('#nag-btn-archive-clear').dispatchEvent('click');
+    await page.locator('#rcb-btn-archive-clear').dispatchEvent('click');
     const clearDialog = page.locator('dialog[open]').filter({ hasText: '清空已完成角色名录' }).last();
     await clearDialog.waitFor();
     const clearPrompt = await clearDialog.textContent();
     assert.ok(clearPrompt.includes('已生成的角色会改为待生成，不会删除角色卡或回复'), clearPrompt);
     const archiveBeforeCancel = await page.evaluate(() => {
-        const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
+        const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
         return { archive: [...settings.roleArchive], items: structuredClone(settings.roleBatch.items) };
     });
     await clearDialog.locator('.popup-button-cancel').dispatchEvent('click');
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
     assert.deepEqual(
         await page.evaluate(() => {
-            const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
+            const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
             return { archive: settings.roleArchive, items: settings.roleBatch.items };
         }),
         archiveBeforeCancel,
         'Cancelling archive clear changes no archive or task status',
     );
-    await page.locator('#nag-btn-archive-clear').dispatchEvent('click');
+    await page.locator('#rcb-btn-archive-clear').dispatchEvent('click');
     const confirmedClearDialog = page.locator('dialog[open]').filter({ hasText: '清空已完成角色名录' }).last();
     await confirmedClearDialog.waitFor();
     await confirmedClearDialog.locator('.popup-button-ok').dispatchEvent('click');
     await page.waitForFunction(() => {
-        const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
+        const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
         return (
             settings.roleArchive.length === 0 &&
             settings.roleBatch?.items.every(

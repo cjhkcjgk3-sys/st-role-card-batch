@@ -9,10 +9,10 @@ import {
     uniqueStrings,
     workKeysOf,
 } from './roleName.js';
+import { LEGACY_ROLE_IMAGE_FOLDER, ROLE_IMAGE_FOLDER, pathIsInImageFolder } from '../core/identity.js';
 
-export { normalizeRoleImageName, parseRoleImageName };
+export { normalizeRoleImageName, parseRoleImageName, ROLE_IMAGE_FOLDER };
 
-export const ROLE_IMAGE_FOLDER = 'novel-auto-generator-role-images';
 const MANAGED_IMAGE_PREFIX = `user/images/${ROLE_IMAGE_FOLDER}/`;
 export const MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 32 * 1024 * 1024;
@@ -502,7 +502,13 @@ function isManagedPath(path) {
         .startsWith(MANAGED_IMAGE_PREFIX);
 }
 
+function isLegacyImagePath(path) {
+    return pathIsInImageFolder(path, LEGACY_ROLE_IMAGE_FOLDER);
+}
+
 async function deleteManagedImage(path, host) {
+    // Never delete files in the novel generator's original gallery folder.
+    if (isLegacyImagePath(path)) return;
     if (!isManagedPath(path)) throw new Error('图片路径不属于插件图库');
     await host.deleteRoleImage(path);
 }

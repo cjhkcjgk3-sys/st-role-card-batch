@@ -33,6 +33,7 @@ import {
     matchRoleImage,
     setRoleImageDisabled,
 } from './roleImageLibrary.js';
+import { LEGACY_SETTINGS_KEY, SETTINGS_KEY, resolveExtensionSettings } from '../core/identity.js';
 
 export const PLUGIN_DISPLAY_NAME = '角色卡批量生成器';
 
@@ -44,7 +45,7 @@ export function initNovelUI(host) {
     let cleanupHelp = null;
     let fileOperation = false;
     let roleCorrection = false;
-    const extensionName = 'novel-auto-generator';
+    const extensionName = SETTINGS_KEY;
 
     const defaultSettings = {
         totalChapters: 1000,
@@ -128,7 +129,7 @@ export function initNovelUI(host) {
     let duplicateNamesCache = null;
     let unknownPagesCache = null;
     let lastUiIdentity = null;
-    const pluginVersion = '2.3.1';
+    const pluginVersion = '2.4.0';
     function invalidateRoleArchive() {
         archiveRevision++;
         archiveMatcherCache = null;
@@ -344,7 +345,7 @@ export function initNovelUI(host) {
 &lt;content&gt;正文&lt;/content&gt;</pre>
 <p>若移除 <code>thinking</code>，预览和导出将只保留其他内容。</p>
 <h4>📌 调试</h4>
-<p>控制台输入 <code>nagDebug()</code></p>
+<p>控制台输入 <code>rcbDebug()</code></p>
             `,
             },
             advanced: {
@@ -381,22 +382,22 @@ export function initNovelUI(host) {
 
         cleanupHelp?.();
         // 移除已存在的弹窗
-        const existingModal = document.getElementById('nag-help-modal');
+        const existingModal = document.getElementById('rcb-help-modal');
         if (existingModal) {
             existingModal.remove();
         }
 
         // 创建弹窗容器
         const modalContainer = document.createElement('div');
-        modalContainer.className = 'nag-modal-container';
-        modalContainer.id = 'nag-help-modal';
+        modalContainer.className = 'rcb-modal-container';
+        modalContainer.id = 'rcb-help-modal';
         modalContainer.innerHTML = `
-        <div class="nag-modal">
-            <div class="nag-modal-header">
-                <span class="nag-modal-title">${helpData.title}</span>
-                <button class="nag-modal-close" type="button">✕</button>
+        <div class="rcb-modal">
+            <div class="rcb-modal-header">
+                <span class="rcb-modal-title">${helpData.title}</span>
+                <button class="rcb-modal-close" type="button">✕</button>
             </div>
-            <div class="nag-modal-body">${helpData.content}</div>
+            <div class="rcb-modal-body">${helpData.content}</div>
         </div>
     `;
 
@@ -423,7 +424,7 @@ export function initNovelUI(host) {
         document.addEventListener('keydown', escHandler, true);
 
         // 关闭按钮点击
-        modalContainer.querySelector('.nag-modal-close').addEventListener(
+        modalContainer.querySelector('.rcb-modal-close').addEventListener(
             'click',
             (e) => {
                 closeModal(e);
@@ -432,7 +433,7 @@ export function initNovelUI(host) {
         );
 
         // 阻止弹窗内部点击冒泡
-        modalContainer.querySelector('.nag-modal').addEventListener(
+        modalContainer.querySelector('.rcb-modal').addEventListener(
             'click',
             (e) => {
                 e.stopPropagation();
@@ -440,7 +441,7 @@ export function initNovelUI(host) {
             false,
         );
 
-        modalContainer.querySelector('.nag-modal').addEventListener(
+        modalContainer.querySelector('.rcb-modal').addEventListener(
             'mousedown',
             (e) => {
                 e.stopPropagation();
@@ -448,7 +449,7 @@ export function initNovelUI(host) {
             false,
         );
 
-        modalContainer.querySelector('.nag-modal').addEventListener(
+        modalContainer.querySelector('.rcb-modal').addEventListener(
             'touchstart',
             (e) => {
                 e.stopPropagation();
@@ -506,7 +507,7 @@ export function initNovelUI(host) {
         const useTagExclude = excludeTags.length > 0;
 
         if (!stChat || stChat.length === 0) {
-            $('#nag-preview-content').html(`<div class="nag-preview-warning"><b>⚠️ 无法获取聊天数据</b></div>`);
+            $('#rcb-preview-content').html(`<div class="rcb-preview-warning"><b>⚠️ 无法获取聊天数据</b></div>`);
             return;
         }
 
@@ -522,14 +523,14 @@ export function initNovelUI(host) {
         }
 
         if (!rawContent) {
-            $('#nag-preview-content').html('<i style="opacity:0.6">没有 AI 消息</i>');
+            $('#rcb-preview-content').html('<i style="opacity:0.6">没有 AI 消息</i>');
             return;
         }
 
         const rawPreview = rawContent.substring(0, 200).replace(/</g, '&lt;').replace(/>/g, '&gt;');
         let html = `
-        <div class="nag-preview-source">楼层 ${floor} | 长度 ${rawContent.length} 字</div>
-        <div class="nag-preview-raw">${rawPreview}${rawContent.length > 200 ? '...' : ''}</div>
+        <div class="rcb-preview-source">楼层 ${floor} | 长度 ${rawContent.length} 字</div>
+        <div class="rcb-preview-raw">${rawPreview}${rawContent.length > 200 ? '...' : ''}</div>
     `;
 
         if (useTagExtract || useTagExclude) {
@@ -537,8 +538,8 @@ export function initNovelUI(host) {
             if (useTagExtract) {
                 previewText = extractTagContents(rawContent, extractTags, settings.tagSeparator);
                 if (!previewText) {
-                    html += `<div class="nag-preview-warning"><b>⚠️ 未找到标签</b> [${escapeHtml(extractTags.join(', '))}]</div>`;
-                    $('#nag-preview-content').html(html);
+                    html += `<div class="rcb-preview-warning"><b>⚠️ 未找到标签</b> [${escapeHtml(extractTags.join(', '))}]</div>`;
+                    $('#rcb-preview-content').html(html);
                     return;
                 }
             }
@@ -553,15 +554,15 @@ export function initNovelUI(host) {
                 const actions = [];
                 if (useTagExtract) actions.push(`提取标签 [${escapeHtml(extractTags.join(', '))}]`);
                 if (useTagExclude) actions.push(`移除标签 [${escapeHtml(excludeTags.join(', '))}]`);
-                html += `<div class="nag-preview-success"><b>✅ ${actions.join(' + ')}</b> (${previewText.length} 字)<div class="nag-preview-text">${escapeHtml(previewText.slice(0, 400))}</div></div>`;
+                html += `<div class="rcb-preview-success"><b>✅ ${actions.join(' + ')}</b> (${previewText.length} 字)<div class="rcb-preview-text">${escapeHtml(previewText.slice(0, 400))}</div></div>`;
             } else {
-                html += `<div class="nag-preview-warning"><b>⚠️ 移除标签后没有可预览内容</b></div>`;
+                html += `<div class="rcb-preview-warning"><b>⚠️ 移除标签后没有可预览内容</b></div>`;
             }
         } else {
-            html += `<div class="nag-preview-info"><b>📄 全部内容模式</b></div>`;
+            html += `<div class="rcb-preview-info"><b>📄 全部内容模式</b></div>`;
         }
 
-        $('#nag-preview-content').html(html);
+        $('#rcb-preview-content').html(html);
     }
 
     function debugRawContent(floorIndex) {
@@ -615,7 +616,7 @@ export function initNovelUI(host) {
         }
     }
 
-    window.nagDebug = debugRawContent;
+    window.rcbDebug = debugRawContent;
 
     // ============================================
     // 弹窗检测
@@ -710,7 +711,7 @@ export function initNovelUI(host) {
             toastr.warning(error.message);
             return;
         }
-        const currentPrompt = $('#nag-set-prompt').val();
+        const currentPrompt = $('#rcb-set-prompt').val();
         if (typeof currentPrompt === 'string') settings.roleNames = currentPrompt;
         roleRunner.saveInput();
         if (target) return roleRunner.generateOne(target);
@@ -766,7 +767,7 @@ export function initNovelUI(host) {
         }
         if (settings.generationMode === 'role-batch') {
             $(
-                '#nag-btn-start, #nag-btn-reset, #nag-btn-restart-role, #nag-set-mode, #nag-set-prompt, #nag-set-total',
+                '#rcb-btn-start, #rcb-btn-reset, #rcb-btn-restart-role, #rcb-set-mode, #rcb-set-prompt, #rcb-set-total',
             ).prop('disabled', true);
             try {
                 await roleRunner.resetPending({ restart });
@@ -847,12 +848,12 @@ export function initNovelUI(host) {
     async function importRoleImageFile(file) {
         if (!file || settings.isRunning || fileOperation) return;
         if (settings.roleImageLibrary?.items?.length) {
-            $('#nag-role-image-file').val('');
+            $('#rcb-role-image-file').val('');
             return toastr.info('请先清空当前作品图片库，再导入下一个作品');
         }
         fileOperation = true;
         updateUI();
-        const summary = $('#nag-role-image-library-summary');
+        const summary = $('#rcb-role-image-library-summary');
         try {
             summary.text('正在读取 ZIP 目录…');
             const result = await importRoleImageZip(file, host, {
@@ -869,7 +870,7 @@ export function initNovelUI(host) {
             toastr.warning(error.message);
         } finally {
             fileOperation = false;
-            $('#nag-role-image-file').val('');
+            $('#rcb-role-image-file').val('');
             updateUI();
         }
     }
@@ -916,14 +917,14 @@ export function initNovelUI(host) {
                 const state = row.inRoster ? '已在名单' : row.hasImage ? '有图' : '无图';
                 const cls = row.inRoster ? 'is-in-roster' : row.hasImage ? 'has-image' : 'no-image';
                 const checked = !row.inRoster && checklistSelection.has(row.name) ? ' checked' : '';
-                return `<label class="nag-role-checklist-row ${cls}"><input type="checkbox" class="nag-role-checklist-check" value="${escapeAttribute(row.name)}"${row.inRoster ? ' disabled' : ''}${checked}><span class="nag-role-checklist-name">${escapeHtml(row.name)}</span><span class="nag-role-checklist-tag">${state}</span></label>`;
+                return `<label class="rcb-role-checklist-row ${cls}"><input type="checkbox" class="rcb-role-checklist-check" value="${escapeAttribute(row.name)}"${row.inRoster ? ' disabled' : ''}${checked}><span class="rcb-role-checklist-name">${escapeHtml(row.name)}</span><span class="rcb-role-checklist-tag">${state}</span></label>`;
             })
             .join('');
     }
 
     function updateChecklistCount() {
         const count = checklistSelection.size;
-        $('#nag-btn-role-checklist-add')
+        $('#rcb-btn-role-checklist-add')
             .text(`➕ 加入名单（${count}）`)
             .prop('disabled', !count || fileOperation);
     }
@@ -933,14 +934,14 @@ export function initNovelUI(host) {
         const library = settings.roleImageLibrary;
         const hasLibrary = !!library?.items?.length;
         const available = hasLibrary && hasChecklistRoles(library);
-        $('#nag-btn-role-checklist-toggle')
+        $('#rcb-btn-role-checklist-toggle')
             .toggle(available)
             .text(checklistOpen ? '📋 收起清单' : '📋 从清单添加到名单');
-        $('#nag-role-checklist-legacy').toggle(hasLibrary && !available);
-        const panel = $('#nag-role-checklist');
+        $('#rcb-role-checklist-legacy').toggle(hasLibrary && !available);
+        const panel = $('#rcb-role-checklist');
         panel.prop('hidden', !(available && checklistOpen));
         if (!available || !checklistOpen) return;
-        const query = String($('#nag-role-checklist-search').val() || '');
+        const query = String($('#rcb-role-checklist-search').val() || '');
         const key = [library.workName, library.items.length, query, settings.roleNames].join('\u0000');
         if (!force && key === checklistRenderKey) return updateChecklistCount();
         checklistRenderKey = key;
@@ -949,13 +950,13 @@ export function initNovelUI(host) {
         for (const name of [...checklistSelection]) if (roster.has(name)) checklistSelection.delete(name);
         const all = view.roles;
         const inRoster = library.checklist.roles.filter((name) => roster.has(name));
-        $('#nag-role-checklist-summary').text(
+        $('#rcb-role-checklist-summary').text(
             `「${library.workName}」角色清单 ${library.checklist.roles.length} 个名字，已在名单 ${inRoster.length} 个${query.trim() ? `；搜索到 ${all.length} 个` : ''}`,
         );
-        $('#nag-role-checklist-roles').html(
+        $('#rcb-role-checklist-roles').html(
             view.roles.length
                 ? checklistRowsHtml(view.roles)
-                : `<small class="nag-hint">${query.trim() ? '没有搜索到角色' : '清单里没有角色'}</small>`,
+                : `<small class="rcb-hint">${query.trim() ? '没有搜索到角色' : '清单里没有角色'}</small>`,
         );
         updateChecklistCount();
     }
@@ -963,7 +964,7 @@ export function initNovelUI(host) {
     /** Select or clear the visible, not-yet-added rows of one section. */
     function setChecklistSection(section, selected) {
         $(section)
-            .find('.nag-role-checklist-check:not(:disabled)')
+            .find('.rcb-role-checklist-check:not(:disabled)')
             .each(function () {
                 this.checked = selected;
                 if (selected) checklistSelection.add(this.value);
@@ -983,7 +984,7 @@ export function initNovelUI(host) {
         if (settings.isRunning) {
             try {
                 roleRunner.addQueueNames(names);
-                $('#nag-set-prompt').val(settings.roleNames);
+                $('#rcb-set-prompt').val(settings.roleNames);
                 saveSettings();
                 checklistSelection.clear();
                 updateUI();
@@ -995,7 +996,7 @@ export function initNovelUI(host) {
         }
         const result = addNamesToRoster(settings.roleNames, names);
         settings.roleNames = result.text;
-        $('#nag-set-prompt').val(settings.roleNames);
+        $('#rcb-set-prompt').val(settings.roleNames);
         roleRunner.saveInput();
         saveSettings();
         checklistSelection.clear();
@@ -1044,7 +1045,7 @@ export function initNovelUI(host) {
      */
     function onPreviewKeydown(event) {
         if (event.key !== 'Escape') return;
-        const preview = document.getElementById('nag-role-image-preview');
+        const preview = document.getElementById('rcb-role-image-preview');
         if (!preview || preview.hidden) return;
         event.preventDefault();
         event.stopPropagation();
@@ -1076,7 +1077,7 @@ export function initNovelUI(host) {
     }
 
     function closeRoleImagePreview({ fromPopstate = false } = {}) {
-        const preview = document.getElementById('nag-role-image-preview');
+        const preview = document.getElementById('rcb-role-image-preview');
         if (!preview) return;
         if (typeof preview.close === 'function' && preview.open) preview.close();
         preview.removeAttribute('open');
@@ -1089,8 +1090,8 @@ export function initNovelUI(host) {
     }
 
     function syncRoleImagePreviewToggle() {
-        const preview = document.getElementById('nag-role-image-preview');
-        const toggle = preview?.querySelector('.nag-role-image-preview-toggle');
+        const preview = document.getElementById('rcb-role-image-preview');
+        const toggle = preview?.querySelector('.rcb-role-image-preview-toggle');
         if (!toggle || previewName == null) return;
         const disabled = isRoleImageDisabled(previewName, settings.roleImageLibrary);
         toggle.textContent = disabled ? '恢复使用这张图' : '这个角色不用图';
@@ -1102,13 +1103,13 @@ export function initNovelUI(host) {
     function showRoleImagePreview(index) {
         const name = (currentChatBatch()?.names || parseRoleNames(settings.roleNames))[index];
         const image = name ? matchRoleImage(name, settings.roleImageLibrary).item : null;
-        const preview = document.getElementById('nag-role-image-preview');
+        const preview = document.getElementById('rcb-role-image-preview');
         const imageElement = preview?.querySelector('img');
         if (!image || !preview || !imageElement) return;
         previewName = name;
         imageElement.src = image.path;
         imageElement.alt = name;
-        const caption = preview.querySelector('.nag-role-image-preview-caption');
+        const caption = preview.querySelector('.rcb-role-image-preview-caption');
         if (caption) caption.textContent = image.name === name ? name : `${name} → ${image.name}`;
         syncRoleImagePreviewToggle();
         openRoleImagePreviewLayer(preview);
@@ -1121,7 +1122,7 @@ export function initNovelUI(host) {
             const label = match.status === 'ambiguous' ? '?' : '';
             return {
                 sig: `none|${match.reason}`,
-                html: `<span class="nag-role-thumb is-empty${match.status === 'ambiguous' ? ' is-ambiguous' : ''}" title="无图：${escapeAttribute(match.reason)}" aria-label="无图：${escapeAttribute(match.reason)}">${label}</span>`,
+                html: `<span class="rcb-role-thumb is-empty${match.status === 'ambiguous' ? ' is-ambiguous' : ''}" title="无图：${escapeAttribute(match.reason)}" aria-label="无图：${escapeAttribute(match.reason)}">${label}</span>`,
             };
         }
         const disabled = isRoleImageDisabled(name, imageLibrary);
@@ -1129,7 +1130,7 @@ export function initNovelUI(host) {
         const title = `${disabled ? '已设为不用图。' : ''}点击查看原图：${match.item.name}`;
         return {
             sig: `img|${index}|${src}|${disabled}|${match.item.name}`,
-            html: `<button type="button" class="nag-role-thumb${disabled ? ' is-disabled' : ''}" data-index="${index}" title="${escapeAttribute(title)}" aria-label="${escapeAttribute(`${name}：${title}`)}"><img src="${escapeAttribute(src)}" alt="" loading="lazy" decoding="async" draggable="false"></button>`,
+            html: `<button type="button" class="rcb-role-thumb${disabled ? ' is-disabled' : ''}" data-index="${index}" title="${escapeAttribute(title)}" aria-label="${escapeAttribute(`${name}：${title}`)}"><img src="${escapeAttribute(src)}" alt="" loading="lazy" decoding="async" draggable="false"></button>`,
         };
     }
 
@@ -1143,7 +1144,7 @@ export function initNovelUI(host) {
             container.innerHTML = rows
                 .map(
                     (row) =>
-                        `<div class="ttw-memory-item nag-role-status-row" data-row-key="${escapeAttribute(row.key)}"><span class="nag-role-status-name">${row.main}</span><span class="nag-role-row-controls">${row.controls}</span><span class="nag-role-image-slot" data-sig="${escapeAttribute(row.slot.sig)}">${row.slot.html}</span></div>`,
+                        `<div class="ttw-memory-item rcb-role-status-row" data-row-key="${escapeAttribute(row.key)}"><span class="rcb-role-status-name">${row.main}</span><span class="rcb-role-row-controls">${row.controls}</span><span class="rcb-role-image-slot" data-sig="${escapeAttribute(row.slot.sig)}">${row.slot.html}</span></div>`,
                 )
                 .join('');
             [...container.children].forEach((element, index) => {
@@ -1175,11 +1176,15 @@ export function initNovelUI(host) {
     // ============================================
 
     function loadSettings() {
-        settings = Object.assign({}, defaultSettings, host.readSettings(extensionName));
+        const resolved = resolveExtensionSettings({
+            [SETTINGS_KEY]: host.readSettings(SETTINGS_KEY),
+            [LEGACY_SETTINGS_KEY]: host.readSettings(LEGACY_SETTINGS_KEY),
+        });
+        const savedSettings = resolved.settings;
+        settings = Object.assign({}, defaultSettings, savedSettings);
         settings.rerollConfirm = settings.rerollConfirm !== false;
         // 本插件只做角色卡批量生成：忽略历史设置里的小说模式
         settings.generationMode = 'role-batch';
-        const savedSettings = host.readSettings(extensionName);
         const hadRoleParked = Object.hasOwn(savedSettings, 'roleParked');
         if (!Object.hasOwn(savedSettings, 'isolateRoleResult'))
             settings.isolateRoleResult = !!savedSettings.hideHistoryFromModel;
@@ -1203,6 +1208,20 @@ export function initNovelUI(host) {
             toastr.warning(error.message);
         }
         resultIsolation?.refresh();
+        if (typeof host.migrateRoleImageLibrary === 'function') {
+            void host
+                .migrateRoleImageLibrary(settings.roleImageLibrary, {
+                    onNotice: (message) =>
+                        toastr.warning(`图片库未能从旧目录复制，已改为继续使用旧目录（只读）：${message}`),
+                })
+                .then((result) => {
+                    if (disposed || !result?.migrated || !result.library) return;
+                    settings.roleImageLibrary = result.library;
+                    saveSettings();
+                    updateUI();
+                })
+                .catch((error) => recordError(error, { phase: 'migrate-role-images' }));
+        }
     }
 
     // 设置里带着整份图片库，序列化一次不便宜；酒馆的 saveSettings 又是同步序列化 + 立刻发请求。
@@ -1246,7 +1265,7 @@ export function initNovelUI(host) {
         if (!rosterDirty) return;
         rosterDirty = false;
         if (settings.generationMode !== 'role-batch') return;
-        const input = document.getElementById('nag-set-prompt');
+        const input = document.getElementById('rcb-set-prompt');
         if (input) settings.roleNames = String(input.value ?? '');
         roleRunner.saveInput();
         saveSettings();
@@ -1303,17 +1322,17 @@ export function initNovelUI(host) {
         const key = `${archiveRevision}:${archiveRowsPage}`;
         if (key === renderedArchiveKey) return;
         renderedArchiveKey = key;
-        $('#nag-archive-count').text(names.length ? `（${names.length}）` : '');
+        $('#rcb-archive-count').text(names.length ? `（${names.length}）` : '');
         const rows = shown.map(
             (name, index) =>
-                `<div class="nag-archive-row"><span class="nag-archive-name">${escapeHtml(name)}</span><button type="button" class="menu_button nag-archive-remove" data-index="${start + index}">删除</button></div>`,
+                `<div class="rcb-archive-row"><span class="rcb-archive-name">${escapeHtml(name)}</span><button type="button" class="menu_button rcb-archive-remove" data-index="${start + index}">删除</button></div>`,
         );
-        $('#nag-archive-list').html(
+        $('#rcb-archive-list').html(
             rows.length
                 ? rows.join('')
-                : '<small class="nag-hint">还没有收录任何角色。生成成功会自动收录，也可以在下面批量添加。</small>',
+                : '<small class="rcb-hint">还没有收录任何角色。生成成功会自动收录，也可以在下面批量添加。</small>',
         );
-        renderPager('nag-archive', names.length, archiveRowsPage);
+        renderPager('rcb-archive', names.length, archiveRowsPage);
     }
 
     async function saveRoleArchive(transform, message) {
@@ -1441,19 +1460,19 @@ export function initNovelUI(host) {
     function ensureChatManualBar() {
         const sendForm = document.getElementById('send_form');
         if (!sendForm) return null;
-        let bar = document.getElementById('nag-chat-bar');
+        let bar = document.getElementById('rcb-chat-bar');
         if (!bar) {
             bar = document.createElement('div');
-            bar.id = 'nag-chat-bar';
+            bar.id = 'rcb-chat-bar';
             bar.className = 'flex-container flexGap5';
             bar.hidden = true;
             bar.innerHTML =
-                '<button type="button" id="nag-chat-next" class="menu_button">▶️ 生成下一个</button>' +
-                '<button type="button" id="nag-chat-park" class="menu_button" hidden>⏸ 暂移</button>' +
-                '<button type="button" id="nag-chat-stop" class="menu_button" hidden>⏹️ 停止</button>';
-            const nextBtn = bar.querySelector('#nag-chat-next');
-            const parkBtn = bar.querySelector('#nag-chat-park');
-            const stopBtn = bar.querySelector('#nag-chat-stop');
+                '<button type="button" id="rcb-chat-next" class="menu_button">▶️ 生成下一个</button>' +
+                '<button type="button" id="rcb-chat-park" class="menu_button" hidden>⏸ 暂移</button>' +
+                '<button type="button" id="rcb-chat-stop" class="menu_button" hidden>⏹️ 停止</button>';
+            const nextBtn = bar.querySelector('#rcb-chat-next');
+            const parkBtn = bar.querySelector('#rcb-chat-park');
+            const stopBtn = bar.querySelector('#rcb-chat-stop');
             nextBtn?.addEventListener('click', (event) => {
                 event.preventDefault();
                 event.stopPropagation();
@@ -1467,7 +1486,7 @@ export function initNovelUI(host) {
                 if (!targetName) return;
                 try {
                     roleRunner.parkRole(targetName);
-                    $('#nag-set-prompt').val(settings.roleNames);
+                    $('#rcb-set-prompt').val(settings.roleNames);
                     saveSettings();
                     updateUI();
                     toastr.info(`已将「${targetName}」移至暂移区`);
@@ -1498,9 +1517,9 @@ export function initNovelUI(host) {
         if (!show) return;
         const busy = settings.isRunning || fileOperation;
         const nextName = nextManualRoleName();
-        const nextBtn = bar.querySelector('#nag-chat-next');
-        const parkBtn = bar.querySelector('#nag-chat-park');
-        const stopBtn = bar.querySelector('#nag-chat-stop');
+        const nextBtn = bar.querySelector('#rcb-chat-next');
+        const parkBtn = bar.querySelector('#rcb-chat-park');
+        const stopBtn = bar.querySelector('#rcb-chat-stop');
         if (nextBtn) {
             if (settings.isRunning) {
                 nextBtn.textContent = '⏳ 生成中…';
@@ -1549,17 +1568,17 @@ export function initNovelUI(host) {
         }
         const roleNames = batch?.names || parseRoleNames(settings.roleNames);
         const busy = settings.isRunning || fileOperation;
-        $('#nag-set-mode, #nag-set-prompt, #nag-set-total').prop('disabled', busy);
-        $('#nag-set-total').prop('readOnly', batchMode);
-        if (batchMode) $('#nag-set-total').val(roleNames.length);
-        $('#nag-role-name-hint').toggle(batchMode);
+        $('#rcb-set-mode, #rcb-set-prompt, #rcb-set-total').prop('disabled', busy);
+        $('#rcb-set-total').prop('readOnly', batchMode);
+        if (batchMode) $('#rcb-set-total').val(roleNames.length);
+        $('#rcb-role-name-hint').toggle(batchMode);
         const imageLibrary = settings.roleImageLibrary;
         const imageCount = Array.isArray(imageLibrary?.items) ? imageLibrary.items.length : 0;
-        $('#nag-role-image-library-controls').toggle(batchMode);
-        $('#nag-role-image-library-summary').text(
+        $('#rcb-role-image-library-controls').toggle(batchMode);
+        $('#rcb-role-image-library-summary').text(
             imageCount ? `${imageLibrary.workName}：${imageCount} 张图片` : '尚未导入作品图片',
         );
-        $('#nag-btn-role-image-import, #nag-btn-role-image-clear, #nag-role-image-file').prop('disabled', busy);
+        $('#rcb-btn-role-image-import, #rcb-btn-role-image-clear, #rcb-role-image-file').prop('disabled', busy);
         if (batchMode) renderChecklistPicker();
         const archiveNames = Array.isArray(settings.roleArchive) ? settings.roleArchive : [];
         const archiveNameMatcher = getArchiveMatcher(archiveNames, imageLibrary?.workNames);
@@ -1601,11 +1620,11 @@ export function initNovelUI(host) {
             }
         }
         const pct = total > 0 ? ((completed / total) * 100).toFixed(1) : 0;
-        $('#nag-progress-fill').css('width', `${pct}%`);
-        $('#nag-progress-text').text(`${completed} / ${total} (${pct}%)`);
+        $('#rcb-progress-fill').css('width', `${pct}%`);
+        $('#rcb-progress-text').text(`${completed} / ${total} (${pct}%)`);
         renderRoleArchive(archiveNames);
         $(
-            '#nag-archive-input, #nag-btn-archive-add, #nag-btn-archive-collect, #nag-btn-archive-clear, .nag-archive-remove',
+            '#rcb-archive-input, #rcb-btn-archive-add, #rcb-btn-archive-collect, #rcb-btn-archive-clear, .rcb-archive-remove',
         ).prop('disabled', busy);
         let repeatedNames = [];
         if (batchMode) {
@@ -1617,7 +1636,7 @@ export function initNovelUI(host) {
                 duplicateNamesCache = { raw: rawNames, result: repeatedNames };
             }
         }
-        $('#nag-role-duplicate-hint')
+        $('#rcb-role-duplicate-hint')
             .toggle(repeatedNames.length > 0)
             .text(
                 repeatedNames.length
@@ -1646,7 +1665,7 @@ export function initNovelUI(host) {
                 unknownPagesCache = { batch: currentBatch, rev, result, swipesLen, swipeId, count: unknownPages };
             }
         }
-        $('#nag-role-unidentified-hint')
+        $('#rcb-role-unidentified-hint')
             .toggle(unknownPages > 0)
             .text(
                 unknownPages
@@ -1654,7 +1673,7 @@ export function initNovelUI(host) {
                     : '',
             );
         const sortMode = roleSortMode();
-        $('#nag-role-sort-toggle')
+        $('#rcb-role-sort-toggle')
             .toggle(batchMode && roleNames.length > 0)
             .toggleClass('is-active', sortMode === 'pending-first')
             .text(sortMode === 'pending-first' ? '排序：待生成置顶' : '排序：原顺序')
@@ -1664,56 +1683,56 @@ export function initNovelUI(host) {
                     ? '当前将待生成/失败角色显示在上方，已完成排在下方（仅显示排序，点击切回原顺序）'
                     : '当前按原名单顺序显示（仅显示排序，点击切换为待生成置顶）',
             );
-        $('#nag-role-correction-toggle')
+        $('#rcb-role-correction-toggle')
             .toggle(batchMode && !!batch)
             .prop('disabled', busy);
-        $('#nag-btn-audit-replies')
+        $('#rcb-btn-audit-replies')
             .toggle(batchMode && !!batch)
             .prop('disabled', busy);
-        $('#nag-btn-restore-prompt')
+        $('#rcb-btn-restore-prompt')
             .toggle(batchMode && !!batch)
             .prop('disabled', busy);
-        $('#nag-panel-archive').toggle(batchMode);
-        $('#nag-role-correction-toggle').text(roleCorrection ? '完成纠错' : '手动纠错');
-        $('#nag-role-correction-hint').toggle(batchMode && roleCorrection && !!batch);
-        $('#nag-btn-export-json').prop('disabled', busy);
-        $('#nag-btn-export-json').text('📦 JSON');
-        $('#nag-btn-export-json').attr('title', '按下方楼层范围与标签设置导出 JSON');
-        $('#nag-set-autosave, #nag-set-retries').prop('disabled', batchMode);
+        $('#rcb-panel-archive').toggle(batchMode);
+        $('#rcb-role-correction-toggle').text(roleCorrection ? '完成纠错' : '手动纠错');
+        $('#rcb-role-correction-hint').toggle(batchMode && roleCorrection && !!batch);
+        $('#rcb-btn-export-json').prop('disabled', busy);
+        $('#rcb-btn-export-json').text('📦 JSON');
+        $('#rcb-btn-export-json').attr('title', '按下方楼层范围与标签设置导出 JSON');
+        $('#rcb-set-autosave, #rcb-set-retries').prop('disabled', batchMode);
         $(
-            '#nag-set-minlen, #nag-set-min-tokens, #nag-set-isolate-result, #nag-set-reroll-confirm, #nag-set-buffer-stream',
+            '#rcb-set-minlen, #rcb-set-min-tokens, #rcb-set-isolate-result, #rcb-set-reroll-confirm, #rcb-set-buffer-stream',
         ).prop('disabled', busy);
-        $('.nag-result-isolation-setting').toggle(batchMode);
-        $('#nag-minlen-label').text(batchMode ? '最小字数（防截断）' : '最小章节长度');
-        $('#nag-total-label').text(batchMode ? '角色总数（自动）' : '目标章节');
-        $('#nag-prompt-label').text(batchMode ? '角色名单（每行一个）' : '提示词');
-        $('#nag-role-results').toggle(batchMode);
+        $('.rcb-result-isolation-setting').toggle(batchMode);
+        $('#rcb-minlen-label').text(batchMode ? '最小字数（防截断）' : '最小章节长度');
+        $('#rcb-total-label').text(batchMode ? '角色总数（自动）' : '目标章节');
+        $('#rcb-prompt-label').text(batchMode ? '角色名单（每行一个）' : '提示词');
+        $('#rcb-role-results').toggle(batchMode);
         const { visibleIndices, displayIndices } = batchMode
             ? computeRoleDisplayOrder(batch, roleNames, archiveNameMatcher, parkedNames)
             : { visibleIndices: [], displayIndices: [] };
         const parked = batchMode ? getVisibleParkedEntries(batch) : [];
         const manualMode = Boolean(settings.manualMode);
-        $('#nag-parked-count').text(`（${parked.length}）`);
-        $('#nag-parked-restore-all').prop('disabled', !parked.length || fileOperation);
-        $('#nag-parked-copy').prop('disabled', !parked.length);
+        $('#rcb-parked-count').text(`（${parked.length}）`);
+        $('#rcb-parked-restore-all').prop('disabled', !parked.length || fileOperation);
+        $('#rcb-parked-copy').prop('disabled', !parked.length);
         const parkedKey = `${manualMode ? 1 : 0}:${busy ? 1 : 0}|${parked
             .map((item) => `${item.id}:${item.name}:${item.failed ? 1 : 0}:${item.error || ''}`)
             .join('\u0000')}`;
         if (parkedKey !== renderedParkedKey) {
             renderedParkedKey = parkedKey;
-            $('#nag-parked-list').html(
+            $('#rcb-parked-list').html(
                 parked
                     .map((item) => {
                         const icon = item.failed ? '❌' : '⏸';
                         const reason = item.error
-                            ? ` <span class="nag-role-failure" data-id="${escapeAttribute(item.id)}" data-name="${escapeAttribute(item.name)}" title="${escapeAttribute(item.error)}">⚠</span>`
+                            ? ` <span class="rcb-role-failure" data-id="${escapeAttribute(item.id)}" data-name="${escapeAttribute(item.name)}" title="${escapeAttribute(item.error)}">⚠</span>`
                             : '';
                         const manualBtn = manualMode
-                            ? `<button type="button" class="menu_button nag-manual-gen" data-id="${escapeAttribute(item.id)}" data-name="${escapeAttribute(item.name)}" title="手动单独生成 ${escapeAttribute(item.name)}"${busy ? ' disabled' : ''}>生成</button>`
+                            ? `<button type="button" class="menu_button rcb-manual-gen" data-id="${escapeAttribute(item.id)}" data-name="${escapeAttribute(item.name)}" title="手动单独生成 ${escapeAttribute(item.name)}"${busy ? ' disabled' : ''}>生成</button>`
                             : '';
-                        return `<div class="nag-role-status-row"><span class="nag-role-status-name">${icon} ${escapeHtml(item.name)}${reason}</span><span class="nag-role-row-controls">${manualBtn}<button type="button" class="menu_button nag-queue-action" data-id="${escapeAttribute(item.id)}" data-name="${escapeAttribute(item.name)}" data-action="restore-origin" title="放回原来的名单位置">原处</button><button type="button" class="menu_button nag-queue-action" data-id="${escapeAttribute(item.id)}" data-name="${escapeAttribute(item.name)}" data-action="restore" title="放回队尾集中生成">队尾</button></span></div>`;
+                        return `<div class="rcb-role-status-row"><span class="rcb-role-status-name">${icon} ${escapeHtml(item.name)}${reason}</span><span class="rcb-role-row-controls">${manualBtn}<button type="button" class="menu_button rcb-queue-action" data-id="${escapeAttribute(item.id)}" data-name="${escapeAttribute(item.name)}" data-action="restore-origin" title="放回原来的名单位置">原处</button><button type="button" class="menu_button rcb-queue-action" data-id="${escapeAttribute(item.id)}" data-name="${escapeAttribute(item.name)}" data-action="restore" title="放回队尾集中生成">队尾</button></span></div>`;
                     })
-                    .join('') || '<small class="nag-hint">没有暂移角色</small>',
+                    .join('') || '<small class="rcb-hint">没有暂移角色</small>',
             );
         }
         roleRowsPage = Math.min(roleRowsPage, Math.max(0, Math.ceil(displayIndices.length / ROLE_ROWS_PAGE) - 1));
@@ -1729,7 +1748,7 @@ export function initNovelUI(host) {
                   // 失败原因或名称不符警告以前只存在数据里、界面上看不到
                   const issueText = item.error || item.nameWarning;
                   const failureMark = issueText
-                      ? ` <span class="nag-role-failure" data-index="${index}" title="${escapeAttribute(issueText)}">⚠</span>`
+                      ? ` <span class="rcb-role-failure" data-index="${index}" title="${escapeAttribute(issueText)}">⚠</span>`
                       : '';
                   const queueEligible =
                       item.id &&
@@ -1744,19 +1763,19 @@ export function initNovelUI(host) {
                       !roleState.complete &&
                       ((item.id && item.failed && !busy) || (!item.id && !busy));
                   const queueControls = queueEligible
-                      ? `<details class="nag-queue-menu"><summary>操作</summary><button type="button" class="menu_button nag-queue-action" data-id="${escapeAttribute(item.id)}" data-name="${escapeAttribute(name)}" data-action="top">置顶</button><button type="button" class="menu_button nag-queue-action" data-id="${escapeAttribute(item.id)}" data-name="${escapeAttribute(name)}" data-action="park">暂移</button></details><button type="button" class="menu_button nag-queue-drag" data-id="${escapeAttribute(item.id)}" aria-label="长按拖动排序">☰</button>`
+                      ? `<details class="rcb-queue-menu"><summary>操作</summary><button type="button" class="menu_button rcb-queue-action" data-id="${escapeAttribute(item.id)}" data-name="${escapeAttribute(name)}" data-action="top">置顶</button><button type="button" class="menu_button rcb-queue-action" data-id="${escapeAttribute(item.id)}" data-name="${escapeAttribute(name)}" data-action="park">暂移</button></details><button type="button" class="menu_button rcb-queue-drag" data-id="${escapeAttribute(item.id)}" aria-label="长按拖动排序">☰</button>`
                       : parkOnlyEligible
-                        ? `<button type="button" class="menu_button nag-queue-action" data-id="${escapeAttribute(item.id || '')}" data-name="${escapeAttribute(name)}" data-action="park" title="移至暂移区">暂移</button>`
+                        ? `<button type="button" class="menu_button rcb-queue-action" data-id="${escapeAttribute(item.id || '')}" data-name="${escapeAttribute(name)}" data-action="park" title="移至暂移区">暂移</button>`
                         : '';
                   const manualBtn =
                       manualMode && !item.processing
-                          ? `<button type="button" class="menu_button nag-manual-gen" data-id="${escapeAttribute(item.id || '')}" data-name="${escapeAttribute(name)}" title="手动单独生成 ${escapeAttribute(name)}"${busy ? ' disabled' : ''}>生成</button>`
+                          ? `<button type="button" class="menu_button rcb-manual-gen" data-id="${escapeAttribute(item.id || '')}" data-name="${escapeAttribute(name)}" title="手动单独生成 ${escapeAttribute(name)}"${busy ? ' disabled' : ''}>生成</button>`
                           : '';
                   const controls =
                       manualBtn +
                       queueControls +
                       (roleCorrection && item.id
-                          ? `<span class="nag-role-correction-actions"><button type="button" class="menu_button nag-role-status-set" data-index="${index}" data-status="complete">✓ 完成</button><button type="button" class="menu_button nag-role-status-set" data-index="${index}" data-status="failed">✗ 失败</button><button type="button" class="menu_button nag-role-status-set" data-index="${index}" data-status="auto">自动</button></span>`
+                          ? `<span class="rcb-role-correction-actions"><button type="button" class="menu_button rcb-role-status-set" data-index="${index}" data-status="complete">✓ 完成</button><button type="button" class="menu_button rcb-role-status-set" data-index="${index}" data-status="failed">✗ 失败</button><button type="button" class="menu_button rcb-role-status-set" data-index="${index}" data-status="auto">自动</button></span>`
                           : '');
                   return {
                       key: `${index}:${name}`,
@@ -1767,17 +1786,17 @@ export function initNovelUI(host) {
               })
             : [];
         // 只计算当前页，避免隐藏行仍重复进行名称、图片匹配和 HTML 构造。
-        renderRoleRows($('#nag-role-results')[0], shownRows);
-        renderPager('nag-role-rows', batchMode ? displayIndices.length : 0, roleRowsPage);
+        renderRoleRows($('#rcb-role-results')[0], shownRows);
+        renderPager('rcb-role-rows', batchMode ? displayIndices.length : 0, roleRowsPage);
         {
             // 「跳到当前」只在名单跨页时出现；已经在那一页就禁用
             const totalVisible = batchMode ? displayIndices.length : 0;
             const { position } = currentDisplayPosition(visibleIndices, displayIndices, batch?.index ?? 0);
-            $('#nag-role-rows-jump')
+            $('#rcb-role-rows-jump')
                 .prop('disabled', roleRowsPage === Math.floor(position / ROLE_ROWS_PAGE))
                 .attr('title', totalVisible ? `跳到正在生成的第 ${position + 1} 行（共 ${totalVisible} 个）` : '');
         }
-        $('#nag-role-results .nag-role-status-set').prop('disabled', busy);
+        $('#rcb-role-results .rcb-role-status-set').prop('disabled', busy);
         syncRoleImagePreviewToggle();
 
         const [txt, cls] = settings.isRunning
@@ -1785,55 +1804,55 @@ export function initNovelUI(host) {
                 ? ['⏸️ 已暂停', 'paused']
                 : ['▶️ 运行中', 'running']
             : ['⏹️ 已停止', 'stopped'];
-        $('#nag-status').text(txt).removeClass('stopped paused running').addClass(cls);
+        $('#rcb-status').text(txt).removeClass('stopped paused running').addClass(cls);
 
-        $('#nag-mode-auto').toggleClass('is-active', !manualMode).prop('disabled', busy);
-        $('#nag-mode-manual').toggleClass('is-active', manualMode).prop('disabled', busy);
-        $('#nag-btn-start').toggle(!manualMode).prop('disabled', busy);
-        $('#nag-manual-bar-hint').toggle(manualMode);
-        $('#nag-btn-pause')
+        $('#rcb-mode-auto').toggleClass('is-active', !manualMode).prop('disabled', busy);
+        $('#rcb-mode-manual').toggleClass('is-active', manualMode).prop('disabled', busy);
+        $('#rcb-btn-start').toggle(!manualMode).prop('disabled', busy);
+        $('#rcb-manual-bar-hint').toggle(manualMode);
+        $('#rcb-btn-pause')
             .toggle(!manualMode)
             .prop('disabled', !settings.isRunning || settings.isPaused);
-        $('#nag-btn-resume').toggle(!manualMode).prop('disabled', !settings.isPaused);
-        $('#nag-btn-stop').prop('disabled', !settings.isRunning);
-        $('#nag-btn-reset').prop('disabled', busy);
-        $('#nag-btn-start').text(batchMode ? '▶️ 开始／继续' : '▶️ 开始');
-        $('#nag-btn-reset').text(batchMode ? '🔄 重置（保留已完成）' : '🔄 重置');
-        $('#nag-btn-restart-role').toggle(batchMode).prop('disabled', busy);
+        $('#rcb-btn-resume').toggle(!manualMode).prop('disabled', !settings.isPaused);
+        $('#rcb-btn-stop').prop('disabled', !settings.isRunning);
+        $('#rcb-btn-reset').prop('disabled', busy);
+        $('#rcb-btn-start').text(batchMode ? '▶️ 开始／继续' : '▶️ 开始');
+        $('#rcb-btn-reset').text(batchMode ? '🔄 重置（保留已完成）' : '🔄 重置');
+        $('#rcb-btn-restart-role').toggle(batchMode).prop('disabled', busy);
         syncChatManualBar();
 
         if (settings.isRunning && generationStats.startTime && generationStats.chaptersGenerated > 0) {
             const elapsed = Date.now() - generationStats.startTime;
             const avg = elapsed / generationStats.chaptersGenerated;
-            $('#nag-time-elapsed').text(formatDuration(elapsed));
-            $('#nag-time-remaining').text(formatDuration(avg * (total - completed)));
+            $('#rcb-time-elapsed').text(formatDuration(elapsed));
+            $('#rcb-time-remaining').text(formatDuration(avg * (total - completed)));
         }
-        $('#nag-stat-errors').text(generationStats.errors.length);
+        $('#rcb-stat-errors').text(generationStats.errors.length);
 
-        $('#nag-set-start-floor, #nag-set-end-floor').prop('disabled', settings.exportAll);
-        $('#nag-floor-inputs').toggleClass('disabled', settings.exportAll);
+        $('#rcb-set-start-floor, #rcb-set-end-floor').prop('disabled', settings.exportAll);
+        $('#rcb-floor-inputs').toggleClass('disabled', settings.exportAll);
 
         // 发送阶段弹窗设置
-        $('#nag-send-toast-settings').toggleClass('disabled', !settings.enableSendToastDetection);
-        $('#nag-set-send-toast-timeout, #nag-set-send-post-toast-wait').prop(
+        $('#rcb-send-toast-settings').toggleClass('disabled', !settings.enableSendToastDetection);
+        $('#rcb-set-send-toast-timeout, #rcb-set-send-post-toast-wait').prop(
             'disabled',
             !settings.enableSendToastDetection,
         );
 
         // 回复阶段弹窗设置
-        $('#nag-reply-toast-settings').toggleClass('disabled', !settings.enableReplyToastDetection);
-        $('#nag-set-reply-toast-timeout, #nag-set-reply-post-toast-wait').prop(
+        $('#rcb-reply-toast-settings').toggleClass('disabled', !settings.enableReplyToastDetection);
+        $('#rcb-set-reply-toast-timeout, #rcb-set-reply-post-toast-wait').prop(
             'disabled',
             !settings.enableReplyToastDetection,
         );
     }
 
     function toggleTagSettings() {
-        $('#nag-tags-container, #nag-separator-container').toggle(settings.extractMode === 'tags');
+        $('#rcb-tags-container, #rcb-separator-container').toggle(settings.extractMode === 'tags');
     }
 
     function togglePanel(panelId) {
-        const panel = $(`#nag-panel-${panelId}`);
+        const panel = $(`#rcb-panel-${panelId}`);
         const isCollapsed = panel.hasClass('collapsed');
 
         if (isCollapsed) {
@@ -1849,7 +1868,7 @@ export function initNovelUI(host) {
 
     function createUI() {
         const html = `
-    <div id="nag-container">
+    <div id="rcb-container">
         <div class="inline-drawer">
             <div class="inline-drawer-toggle inline-drawer-header">
                 <b>${PLUGIN_DISPLAY_NAME}</b>
@@ -1857,228 +1876,228 @@ export function initNovelUI(host) {
             </div>
             <div class="inline-drawer-content">
                 
-                <div class="nag-section nag-status-panel">
-                    <span id="nag-status" class="nag-status-badge stopped">⏹️ 已停止</span>
-                    <div class="nag-progress-container">
-                        <div class="nag-progress-bar"><div id="nag-progress-fill" class="nag-progress-fill"></div></div>
-                        <div id="nag-progress-text">0 / 1000 (0%)</div>
+                <div class="rcb-section rcb-status-panel">
+                    <span id="rcb-status" class="rcb-status-badge stopped">⏹️ 已停止</span>
+                    <div class="rcb-progress-container">
+                        <div class="rcb-progress-bar"><div id="rcb-progress-fill" class="rcb-progress-fill"></div></div>
+                        <div id="rcb-progress-text">0 / 1000 (0%)</div>
                     </div>
-                    <div class="nag-stats-row">
-                        <span>⏱️ <span id="nag-time-elapsed">--:--:--</span></span>
-                        <span>⏳ <span id="nag-time-remaining">--:--:--</span></span>
-                        <span>❌ <span id="nag-stat-errors">0</span></span>
+                    <div class="rcb-stats-row">
+                        <span>⏱️ <span id="rcb-time-elapsed">--:--:--</span></span>
+                        <span>⏳ <span id="rcb-time-remaining">--:--:--</span></span>
+                        <span>❌ <span id="rcb-stat-errors">0</span></span>
                     </div>
                 </div>
                 
-                <div class="nag-section nag-controls">
-                    <div class="nag-btn-row nag-mode-switch" role="group" aria-label="生成模式切换">
-                        <button type="button" id="nag-mode-auto" class="menu_button is-active">🤖 自动批量</button>
-                        <button type="button" id="nag-mode-manual" class="menu_button">✋ 手动生成</button>
+                <div class="rcb-section rcb-controls">
+                    <div class="rcb-btn-row rcb-mode-switch" role="group" aria-label="生成模式切换">
+                        <button type="button" id="rcb-mode-auto" class="menu_button is-active">🤖 自动批量</button>
+                        <button type="button" id="rcb-mode-manual" class="menu_button">✋ 手动生成</button>
                     </div>
-                    <div class="nag-btn-row">
-                        <button id="nag-btn-start" class="menu_button">▶️ 开始</button>
-                        <button id="nag-btn-pause" class="menu_button" disabled>⏸️ 暂停</button>
-                        <button id="nag-btn-resume" class="menu_button" disabled>⏯️ 恢复</button>
-                        <button id="nag-btn-stop" class="menu_button" disabled>⏹️ 停止</button>
+                    <div class="rcb-btn-row">
+                        <button id="rcb-btn-start" class="menu_button">▶️ 开始</button>
+                        <button id="rcb-btn-pause" class="menu_button" disabled>⏸️ 暂停</button>
+                        <button id="rcb-btn-resume" class="menu_button" disabled>⏯️ 恢复</button>
+                        <button id="rcb-btn-stop" class="menu_button" disabled>⏹️ 停止</button>
                     </div>
-                    <small id="nag-manual-bar-hint" class="nag-hint" style="display:none">手动模式：「▶️ 生成下一个」与「⏸ 暂移」位于聊天楼层底部（快速回复区域），也可在下方名单行直接点「生成」。</small>
-                    <div class="nag-btn-row"><button id="nag-btn-reset" class="menu_button">🔄 重置</button><button id="nag-btn-restart-role" class="menu_button" style="display:none">从头生成</button></div>
-                    <div class="nag-checkbox-group"><label class="nag-checkbox-label"><input type="checkbox" id="nag-set-buffer-stream"><span>任务流式回复由服务端暂存</span></label></div>
-                    <small class="nag-hint">需要安装服务器缓冲组件。页面恢复后继续接收；服务或模型断开仍可能中断。</small>
-                    <div class="nag-btn-row"><button id="nag-btn-error-log" class="menu_button">下载错误日志</button><button id="nag-btn-clear-errors" class="menu_button">清空错误日志</button></div>
+                    <small id="rcb-manual-bar-hint" class="rcb-hint" style="display:none">手动模式：「▶️ 生成下一个」与「⏸ 暂移」位于聊天楼层底部（快速回复区域），也可在下方名单行直接点「生成」。</small>
+                    <div class="rcb-btn-row"><button id="rcb-btn-reset" class="menu_button">🔄 重置</button><button id="rcb-btn-restart-role" class="menu_button" style="display:none">从头生成</button></div>
+                    <div class="rcb-checkbox-group"><label class="rcb-checkbox-label"><input type="checkbox" id="rcb-set-buffer-stream"><span>任务流式回复由服务端暂存</span></label></div>
+                    <small class="rcb-hint">需要安装服务器缓冲组件。页面恢复后继续接收；服务或模型断开仍可能中断。</small>
+                    <div class="rcb-btn-row"><button id="rcb-btn-error-log" class="menu_button">下载错误日志</button><button id="rcb-btn-clear-errors" class="menu_button">清空错误日志</button></div>
                 </div>
 
                 <!-- 📝 生成设置模块 -->
-                <div id="nag-panel-generate" class="nag-section nag-settings nag-collapsible">
-                    <div class="nag-panel-header" data-panel="generate">
-                        <span class="nag-panel-title">📝 生成设置</span>
-                        <div class="nag-panel-actions">
-                            <span class="nag-help-btn" data-help="generate" title="帮助">❓</span>
-                            <span class="nag-collapse-icon">▼</span>
+                <div id="rcb-panel-generate" class="rcb-section rcb-settings rcb-collapsible">
+                    <div class="rcb-panel-header" data-panel="generate">
+                        <span class="rcb-panel-title">📝 生成设置</span>
+                        <div class="rcb-panel-actions">
+                            <span class="rcb-help-btn" data-help="generate" title="帮助">❓</span>
+                            <span class="rcb-collapse-icon">▼</span>
                         </div>
                     </div>
-                    <div class="nag-panel-content">
+                    <div class="rcb-panel-content">
                         <!-- 本插件只做角色卡批量生成，不再提供小说模式切换 -->
-                        <div class="nag-setting-item" style="display:none"><label>生成方式</label><select id="nag-set-mode"><option value="novel">原有自动续写</option><option value="role-batch">同楼层批量生成</option></select></div>
-                        <div class="nag-setting-item"><label id="nag-total-label">目标章节</label><input type="number" id="nag-set-total" min="1"></div>
-                        <div class="nag-setting-item"><label id="nag-prompt-label">提示词</label><textarea id="nag-set-prompt" rows="4"></textarea></div>
-                        <small id="nag-role-name-hint" class="nag-hint" style="display:none">每行一个完整角色名。同名只处理一次，已有成功结果自动跳过。修改写卡提示词：先停止任务，在聊天中编辑并保存原提示词楼层，保留 [[角色名]]；继续或重生成时自动使用新提示词。</small>
-                        <div id="nag-role-image-library-controls" class="nag-role-image-library-controls" style="display:none">
-                            <div class="nag-btn-row">
-                                <button type="button" id="nag-btn-role-image-import" class="menu_button">📥 导入作品 ZIP</button>
-                                <button type="button" id="nag-btn-role-image-clear" class="menu_button">🗑️ 清空图片库</button>
-                                <input id="nag-role-image-file" type="file" accept=".zip,application/zip" hidden>
+                        <div class="rcb-setting-item" style="display:none"><label>生成方式</label><select id="rcb-set-mode"><option value="novel">原有自动续写</option><option value="role-batch">同楼层批量生成</option></select></div>
+                        <div class="rcb-setting-item"><label id="rcb-total-label">目标章节</label><input type="number" id="rcb-set-total" min="1"></div>
+                        <div class="rcb-setting-item"><label id="rcb-prompt-label">提示词</label><textarea id="rcb-set-prompt" rows="4"></textarea></div>
+                        <small id="rcb-role-name-hint" class="rcb-hint" style="display:none">每行一个完整角色名。同名只处理一次，已有成功结果自动跳过。修改写卡提示词：先停止任务，在聊天中编辑并保存原提示词楼层，保留 [[角色名]]；继续或重生成时自动使用新提示词。</small>
+                        <div id="rcb-role-image-library-controls" class="rcb-role-image-library-controls" style="display:none">
+                            <div class="rcb-btn-row">
+                                <button type="button" id="rcb-btn-role-image-import" class="menu_button">📥 导入作品 ZIP</button>
+                                <button type="button" id="rcb-btn-role-image-clear" class="menu_button">🗑️ 清空图片库</button>
+                                <input id="rcb-role-image-file" type="file" accept=".zip,application/zip" hidden>
                             </div>
-                            <small id="nag-role-image-library-summary" class="nag-hint">尚未导入作品图片</small>
-                            <div class="nag-btn-row">
-                                <button type="button" id="nag-btn-role-checklist-toggle" class="menu_button" style="display:none">📋 从清单添加到名单</button>
+                            <small id="rcb-role-image-library-summary" class="rcb-hint">尚未导入作品图片</small>
+                            <div class="rcb-btn-row">
+                                <button type="button" id="rcb-btn-role-checklist-toggle" class="menu_button" style="display:none">📋 从清单添加到名单</button>
                             </div>
-                            <small id="nag-role-checklist-legacy" class="nag-hint" style="display:none">这个图片库是旧版本导入的，没有保存清单里的角色名。清空图片库后重新导入同一个 ZIP，即可从清单把角色加入名单。</small>
-                            <div id="nag-role-checklist" class="nag-role-checklist" hidden>
-                                <input type="search" id="nag-role-checklist-search" class="text_pole" placeholder="搜索角色名" autocomplete="off" enterkeyhint="search">
-                                <small id="nag-role-checklist-summary" class="nag-hint"></small>
-                                <div class="nag-btn-row nag-role-checklist-actions">
-                                    <button type="button" class="menu_button nag-role-checklist-all" data-target="#nag-role-checklist-roles">全选</button>
-                                    <button type="button" class="menu_button nag-role-checklist-none" data-target="#nag-role-checklist-roles">全不选</button>
-                                    <button type="button" id="nag-btn-role-checklist-add" class="menu_button" disabled>➕ 加入名单（0）</button>
+                            <small id="rcb-role-checklist-legacy" class="rcb-hint" style="display:none">这个图片库是旧版本导入的，没有保存清单里的角色名。清空图片库后重新导入同一个 ZIP，即可从清单把角色加入名单。</small>
+                            <div id="rcb-role-checklist" class="rcb-role-checklist" hidden>
+                                <input type="search" id="rcb-role-checklist-search" class="text_pole" placeholder="搜索角色名" autocomplete="off" enterkeyhint="search">
+                                <small id="rcb-role-checklist-summary" class="rcb-hint"></small>
+                                <div class="rcb-btn-row rcb-role-checklist-actions">
+                                    <button type="button" class="menu_button rcb-role-checklist-all" data-target="#rcb-role-checklist-roles">全选</button>
+                                    <button type="button" class="menu_button rcb-role-checklist-none" data-target="#rcb-role-checklist-roles">全不选</button>
+                                    <button type="button" id="rcb-btn-role-checklist-add" class="menu_button" disabled>➕ 加入名单（0）</button>
                                 </div>
-                                <div id="nag-role-checklist-roles" class="nag-role-checklist-list"></div>
-                                <small class="nag-hint">名字和清单完全一致，加入后与图片同名；只展示角色清单，皮肤不加入名单。已在名单里的灰色不可选。全选只选当前搜索结果。</small>
+                                <div id="rcb-role-checklist-roles" class="rcb-role-checklist-list"></div>
+                                <small class="rcb-hint">名字和清单完全一致，加入后与图片同名；只展示角色清单，皮肤不加入名单。已在名单里的灰色不可选。全选只选当前搜索结果。</small>
                             </div>
-                            <small class="nag-hint">名单里角色名右边有缩略图＝有图，点缩略图看原图；空框＝无图，照常按文字生成。匹配顺序：先完整名称，再去掉作品名后按「角色名+备注」（如 安比（绝区零）改 → 安比（改））；写了备注但没有对应形态图时不使用本体图，不做模糊匹配。</small>
+                            <small class="rcb-hint">名单里角色名右边有缩略图＝有图，点缩略图看原图；空框＝无图，照常按文字生成。匹配顺序：先完整名称，再去掉作品名后按「角色名+备注」（如 安比（绝区零）改 → 安比（改））；写了备注但没有对应形态图时不使用本体图，不做模糊匹配。</small>
                         </div>
-                        <small id="nag-role-duplicate-hint" class="nag-hint" style="display:none"></small>
-                        <small id="nag-role-unidentified-hint" class="nag-hint" style="display:none"></small>
-                        <div class="nag-checkbox-group nag-result-isolation-setting">
-                            <label class="nag-checkbox-label" title="当前页及前后各一页正常预览，旧角色卡不进入下一次请求；预设、命令和上方消息照常使用"><input type="checkbox" id="nag-set-isolate-result"><span>隔离写卡结果（三页预览豁免）</span></label><small id="nag-result-preview-window" class="nag-hint" hidden></small>
-                            <label class="nag-checkbox-label" title="开启：重生成此角色时新内容先作为候选版本放在末尾，确认“用这版替换”后才替换原页，可“再生成一版”比较或“放弃”。关闭：生成完成并校验通过后自动替换"><input type="checkbox" id="nag-set-reroll-confirm"><span>重生成后手动确认</span></label>
+                        <small id="rcb-role-duplicate-hint" class="rcb-hint" style="display:none"></small>
+                        <small id="rcb-role-unidentified-hint" class="rcb-hint" style="display:none"></small>
+                        <div class="rcb-checkbox-group rcb-result-isolation-setting">
+                            <label class="rcb-checkbox-label" title="当前页及前后各一页正常预览，旧角色卡不进入下一次请求；预设、命令和上方消息照常使用"><input type="checkbox" id="rcb-set-isolate-result"><span>隔离写卡结果（三页预览豁免）</span></label><small id="rcb-result-preview-window" class="rcb-hint" hidden></small>
+                            <label class="rcb-checkbox-label" title="开启：重生成此角色时新内容先作为候选版本放在末尾，确认“用这版替换”后才替换原页，可“再生成一版”比较或“放弃”。关闭：生成完成并校验通过后自动替换"><input type="checkbox" id="rcb-set-reroll-confirm"><span>重生成后手动确认</span></label>
                         </div>
-                        <div class="nag-setting-item nag-result-isolation-setting">
-                            <label for="nag-set-min-tokens">最小 Token 数（防截断，0 关闭）</label>
-                            <input type="number" id="nag-set-min-tokens" min="0" step="500" placeholder="如 5000" style="width: 110px;">
+                        <div class="rcb-setting-item rcb-result-isolation-setting">
+                            <label for="rcb-set-min-tokens">最小 Token 数（防截断，0 关闭）</label>
+                            <input type="number" id="rcb-set-min-tokens" min="0" step="500" placeholder="如 5000" style="width: 110px;">
                         </div>
-                        <small class="nag-hint nag-result-isolation-setting">按酒馆 Token 计数检查每张角色卡；低于此值直接判截断失败并移入暂移区、不收录名录（修改后点「核对备选页」可复查已有回复）。</small>
-                        <div class="nag-btn-row">
-                            <button type="button" id="nag-role-sort-toggle" class="menu_button" style="display:none">排序：原顺序</button>
-                            <button type="button" id="nag-role-correction-toggle" class="menu_button" style="display:none">手动纠错</button>
-                            <button type="button" id="nag-btn-audit-replies" class="menu_button" style="display:none">核对备选页</button>
-                            <button type="button" id="nag-btn-restore-prompt" class="menu_button" style="display:none">恢复原始提示词</button>
+                        <small class="rcb-hint rcb-result-isolation-setting">按酒馆 Token 计数检查每张角色卡；低于此值直接判截断失败并移入暂移区、不收录名录（修改后点「核对备选页」可复查已有回复）。</small>
+                        <div class="rcb-btn-row">
+                            <button type="button" id="rcb-role-sort-toggle" class="menu_button" style="display:none">排序：原顺序</button>
+                            <button type="button" id="rcb-role-correction-toggle" class="menu_button" style="display:none">手动纠错</button>
+                            <button type="button" id="rcb-btn-audit-replies" class="menu_button" style="display:none">核对备选页</button>
+                            <button type="button" id="rcb-btn-restore-prompt" class="menu_button" style="display:none">恢复原始提示词</button>
                         </div>
-                        <small id="nag-role-correction-hint" class="nag-hint" style="display:none">只修改名单状态，不删除回复。标记失败后可继续生成；标记完成不会创建正文，没有正文时无法导出该角色。</small>
-                        <div id="nag-role-results" class="ttw-memory-queue" style="display:none"></div>
-                        <div class="nag-btn-row"><input id="nag-queue-add-name" class="text_pole" placeholder="输入角色名"><button type="button" id="nag-queue-add" class="menu_button">加入队尾</button></div>
-                        <details id="nag-parked"><summary>暂移角色<span id="nag-parked-count"></span></summary><div class="nag-btn-row"><button type="button" id="nag-parked-restore-all" class="menu_button">全部放回队列</button><button type="button" id="nag-parked-copy" class="menu_button">复制名单</button></div><div id="nag-parked-list" class="ttw-memory-queue"></div></details>
-                        <div id="nag-role-rows-pager" class="nag-btn-row" style="display:none"><button type="button" id="nag-role-rows-prev" class="menu_button">上一页</button><small id="nag-role-rows-page" class="nag-hint" aria-live="polite"></small><button type="button" id="nag-role-rows-jump" class="menu_button">跳到当前</button><button type="button" id="nag-role-rows-more" class="menu_button">下一页</button></div>
+                        <small id="rcb-role-correction-hint" class="rcb-hint" style="display:none">只修改名单状态，不删除回复。标记失败后可继续生成；标记完成不会创建正文，没有正文时无法导出该角色。</small>
+                        <div id="rcb-role-results" class="ttw-memory-queue" style="display:none"></div>
+                        <div class="rcb-btn-row"><input id="rcb-queue-add-name" class="text_pole" placeholder="输入角色名"><button type="button" id="rcb-queue-add" class="menu_button">加入队尾</button></div>
+                        <details id="rcb-parked"><summary>暂移角色<span id="rcb-parked-count"></span></summary><div class="rcb-btn-row"><button type="button" id="rcb-parked-restore-all" class="menu_button">全部放回队列</button><button type="button" id="rcb-parked-copy" class="menu_button">复制名单</button></div><div id="rcb-parked-list" class="ttw-memory-queue"></div></details>
+                        <div id="rcb-role-rows-pager" class="rcb-btn-row" style="display:none"><button type="button" id="rcb-role-rows-prev" class="menu_button">上一页</button><small id="rcb-role-rows-page" class="rcb-hint" aria-live="polite"></small><button type="button" id="rcb-role-rows-jump" class="menu_button">跳到当前</button><button type="button" id="rcb-role-rows-more" class="menu_button">下一页</button></div>
                     </div>
                 </div>
 
                 <!-- 🗂️ 已完成角色名录模块 -->
-                <div id="nag-panel-archive" class="nag-section nag-settings nag-collapsible">
-                    <div class="nag-panel-header" data-panel="archive">
-                        <span class="nag-panel-title">🗂️ 已完成角色名录<span id="nag-archive-count"></span></span>
-                        <div class="nag-panel-actions">
-                            <span class="nag-collapse-icon">▼</span>
+                <div id="rcb-panel-archive" class="rcb-section rcb-settings rcb-collapsible">
+                    <div class="rcb-panel-header" data-panel="archive">
+                        <span class="rcb-panel-title">🗂️ 已完成角色名录<span id="rcb-archive-count"></span></span>
+                        <div class="rcb-panel-actions">
+                            <span class="rcb-collapse-icon">▼</span>
                         </div>
                     </div>
-                    <div class="nag-panel-content">
-                        <small class="nag-hint">生成成功会自动收录名字；生成名单里出现名录中的名字时自动跳过并标记“（名录）”，不会重复生成。想重新生成某个角色，先在这里删除它的名字。名录在所有聊天中共用，不写入角色卡或世界书。</small>
-                        <div id="nag-archive-list" class="nag-archive-list"></div>
-                        <div id="nag-archive-pager" class="nag-btn-row" style="display:none"><button type="button" id="nag-archive-prev" class="menu_button">上一页</button><small id="nag-archive-page" class="nag-hint" aria-live="polite"></small><button type="button" id="nag-archive-more" class="menu_button">下一页</button></div>
-                        <div class="nag-btn-row">
-                            <button type="button" id="nag-btn-archive-collect" class="menu_button">收录当前已完成</button>
-                            <button type="button" id="nag-btn-archive-clear" class="menu_button">清空名录</button>
+                    <div class="rcb-panel-content">
+                        <small class="rcb-hint">生成成功会自动收录名字；生成名单里出现名录中的名字时自动跳过并标记“（名录）”，不会重复生成。想重新生成某个角色，先在这里删除它的名字。名录在所有聊天中共用，不写入角色卡或世界书。</small>
+                        <div id="rcb-archive-list" class="rcb-archive-list"></div>
+                        <div id="rcb-archive-pager" class="rcb-btn-row" style="display:none"><button type="button" id="rcb-archive-prev" class="menu_button">上一页</button><small id="rcb-archive-page" class="rcb-hint" aria-live="polite"></small><button type="button" id="rcb-archive-more" class="menu_button">下一页</button></div>
+                        <div class="rcb-btn-row">
+                            <button type="button" id="rcb-btn-archive-collect" class="menu_button">收录当前已完成</button>
+                            <button type="button" id="rcb-btn-archive-clear" class="menu_button">清空名录</button>
                         </div>
-                        <div class="nag-setting-item"><label>批量添加</label><textarea id="nag-archive-input" rows="2" placeholder="每行一个完整角色名"></textarea></div>
-                        <button type="button" id="nag-btn-archive-add" class="menu_button">添加</button>
+                        <div class="rcb-setting-item"><label>批量添加</label><textarea id="rcb-archive-input" rows="2" placeholder="每行一个完整角色名"></textarea></div>
+                        <button type="button" id="rcb-btn-archive-add" class="menu_button">添加</button>
                     </div>
                 </div>
 
                 <!-- 📤 导出设置模块 -->
-                <div id="nag-panel-export" class="nag-section nag-settings nag-collapsible">
-                    <div class="nag-panel-header" data-panel="export">
-                        <span class="nag-panel-title">📤 导出设置</span>
-                        <div class="nag-panel-actions">
-                            <span class="nag-help-btn" data-help="export" title="帮助">❓</span>
-                            <span class="nag-collapse-icon">▼</span>
+                <div id="rcb-panel-export" class="rcb-section rcb-settings rcb-collapsible">
+                    <div class="rcb-panel-header" data-panel="export">
+                        <span class="rcb-panel-title">📤 导出设置</span>
+                        <div class="rcb-panel-actions">
+                            <span class="rcb-help-btn" data-help="export" title="帮助">❓</span>
+                            <span class="rcb-collapse-icon">▼</span>
                         </div>
                     </div>
-                    <div class="nag-panel-content">
-                        <div class="nag-floor-info">共 <span id="nag-total-floors">${getTotalFloors()}</span> 条 <button id="nag-btn-refresh-floors" class="menu_button_icon">🔄</button></div>
-                        <div class="nag-checkbox-group"><label class="nag-checkbox-label"><input type="checkbox" id="nag-set-export-all"><span>📑 导出全部</span></label></div>
-                        <div id="nag-floor-inputs" class="nag-setting-row">
-                            <div class="nag-setting-item"><label>起始楼层</label><input type="number" id="nag-set-start-floor" min="0"></div>
-                            <div class="nag-setting-item"><label>结束楼层</label><input type="number" id="nag-set-end-floor" min="0"></div>
+                    <div class="rcb-panel-content">
+                        <div class="rcb-floor-info">共 <span id="rcb-total-floors">${getTotalFloors()}</span> 条 <button id="rcb-btn-refresh-floors" class="menu_button_icon">🔄</button></div>
+                        <div class="rcb-checkbox-group"><label class="rcb-checkbox-label"><input type="checkbox" id="rcb-set-export-all"><span>📑 导出全部</span></label></div>
+                        <div id="rcb-floor-inputs" class="rcb-setting-row">
+                            <div class="rcb-setting-item"><label>起始楼层</label><input type="number" id="rcb-set-start-floor" min="0"></div>
+                            <div class="rcb-setting-item"><label>结束楼层</label><input type="number" id="rcb-set-end-floor" min="0"></div>
                         </div>
-                        <div class="nag-checkbox-group">
-                            <label class="nag-checkbox-label"><input type="checkbox" id="nag-set-include-user"><span>👤 用户消息</span></label>
-                            <label class="nag-checkbox-label"><input type="checkbox" id="nag-set-include-ai"><span>🤖 AI 回复</span></label>
-                            <label class="nag-checkbox-label"><input type="checkbox" id="nag-set-use-raw"><span>📄 原始 (chat.mes)</span></label>
+                        <div class="rcb-checkbox-group">
+                            <label class="rcb-checkbox-label"><input type="checkbox" id="rcb-set-include-user"><span>👤 用户消息</span></label>
+                            <label class="rcb-checkbox-label"><input type="checkbox" id="rcb-set-include-ai"><span>🤖 AI 回复</span></label>
+                            <label class="rcb-checkbox-label"><input type="checkbox" id="rcb-set-use-raw"><span>📄 原始 (chat.mes)</span></label>
                         </div>
-                        <div class="nag-btn-row">
+                        <div class="rcb-btn-row">
                             <!-- 导入世界书已停用：改用独立的世界书合并插件 -->
-                            <button id="nag-btn-export-txt" class="menu_button">📄 TXT</button>
-                            <button id="nag-btn-export-json" class="menu_button">📦 JSON</button>
+                            <button id="rcb-btn-export-txt" class="menu_button">📄 TXT</button>
+                            <button id="rcb-btn-export-json" class="menu_button">📦 JSON</button>
                         </div>
                     </div>
                 </div>
 
                 <!-- 🏷️ 标签提取模块 -->
-                <div id="nag-panel-extract" class="nag-section nag-settings nag-collapsible">
-                    <div class="nag-panel-header" data-panel="extract">
-                        <span class="nag-panel-title">🏷️ 标签提取</span>
-                        <div class="nag-panel-actions">
-                            <span class="nag-help-btn" data-help="extract" title="帮助">❓</span>
-                            <span class="nag-collapse-icon">▼</span>
+                <div id="rcb-panel-extract" class="rcb-section rcb-settings rcb-collapsible">
+                    <div class="rcb-panel-header" data-panel="extract">
+                        <span class="rcb-panel-title">🏷️ 标签提取</span>
+                        <div class="rcb-panel-actions">
+                            <span class="rcb-help-btn" data-help="extract" title="帮助">❓</span>
+                            <span class="rcb-collapse-icon">▼</span>
                         </div>
                     </div>
-                    <div class="nag-panel-content">
-                        <div class="nag-setting-item">
+                    <div class="rcb-panel-content">
+                        <div class="rcb-setting-item">
                             <label>提取模式</label>
-                            <select id="nag-set-extract-mode">
+                            <select id="rcb-set-extract-mode">
                                 <option value="all">全部内容</option>
                                 <option value="tags">只提取指定标签</option>
                             </select>
                         </div>
-                        <div class="nag-setting-item" id="nag-tags-container">
-                            <label>标签名称 <span class="nag-hint">(空格/逗号分隔)</span></label>
-                            <textarea id="nag-set-tags" rows="1" placeholder="content detail 正文"></textarea>
+                        <div class="rcb-setting-item" id="rcb-tags-container">
+                            <label>标签名称 <span class="rcb-hint">(空格/逗号分隔)</span></label>
+                            <textarea id="rcb-set-tags" rows="1" placeholder="content detail 正文"></textarea>
                         </div>
-                        <div class="nag-setting-item" id="nag-separator-container">
+                        <div class="rcb-setting-item" id="rcb-separator-container">
                             <label>分隔符</label>
-                            <select id="nag-set-separator">
+                            <select id="rcb-set-separator">
                                 <option value="\\n\\n">空行</option>
                                 <option value="\\n">换行</option>
                                 <option value="">无</option>
                             </select>
                         </div>
-                        <div class="nag-setting-item">
-                            <label>移除标签 <span class="nag-hint">(可选，空格/逗号分隔)</span></label>
-                            <textarea id="nag-set-exclude-tags" rows="1" placeholder="thinking summary note"></textarea>
+                        <div class="rcb-setting-item">
+                            <label>移除标签 <span class="rcb-hint">(可选，空格/逗号分隔)</span></label>
+                            <textarea id="rcb-set-exclude-tags" rows="1" placeholder="thinking summary note"></textarea>
                         </div>
-                        <div class="nag-extract-preview">
-                            <div class="nag-preview-header">
+                        <div class="rcb-extract-preview">
+                            <div class="rcb-preview-header">
                                 <span>📋 预览</span>
-                                <button id="nag-btn-refresh-preview" class="menu_button_icon">🔄</button>
+                                <button id="rcb-btn-refresh-preview" class="menu_button_icon">🔄</button>
                             </div>
-                            <div id="nag-preview-content" class="nag-preview-box"><i>点击刷新</i></div>
+                            <div id="rcb-preview-content" class="rcb-preview-box"><i>点击刷新</i></div>
                         </div>
                     </div>
                 </div>
 
                 <!-- ⚙️ 高级设置模块 -->
-                <div id="nag-panel-advanced" class="nag-section nag-settings nag-collapsible">
-                    <div class="nag-panel-header" data-panel="advanced">
-                        <span class="nag-panel-title">⚙️ 高级设置</span>
-                        <div class="nag-panel-actions">
-                            <span class="nag-help-btn" data-help="advanced" title="帮助">❓</span>
-                            <span class="nag-collapse-icon">▼</span>
+                <div id="rcb-panel-advanced" class="rcb-section rcb-settings rcb-collapsible">
+                    <div class="rcb-panel-header" data-panel="advanced">
+                        <span class="rcb-panel-title">⚙️ 高级设置</span>
+                        <div class="rcb-panel-actions">
+                            <span class="rcb-help-btn" data-help="advanced" title="帮助">❓</span>
+                            <span class="rcb-collapse-icon">▼</span>
                         </div>
                     </div>
-                    <div class="nag-panel-content">
+                    <div class="rcb-panel-content">
                         
                         <!-- 发送阶段模块 -->
-                        <div class="nag-module nag-module-send">
-                            <div class="nag-module-header">
-                                <span class="nag-module-icon">📤</span>
-                                <span class="nag-module-title">发送阶段</span>
+                        <div class="rcb-module rcb-module-send">
+                            <div class="rcb-module-header">
+                                <span class="rcb-module-icon">📤</span>
+                                <span class="rcb-module-title">发送阶段</span>
                             </div>
-                            <div class="nag-module-body">
-                                <div class="nag-module-desc">消息发送后，等待剧情推进等插件处理完成</div>
-                                <div class="nag-checkbox-group">
-                                    <label class="nag-checkbox-label">
-                                        <input type="checkbox" id="nag-set-send-toast-detection">
+                            <div class="rcb-module-body">
+                                <div class="rcb-module-desc">消息发送后，等待剧情推进等插件处理完成</div>
+                                <div class="rcb-checkbox-group">
+                                    <label class="rcb-checkbox-label">
+                                        <input type="checkbox" id="rcb-set-send-toast-detection">
                                         <span>💬 启用弹窗检测</span>
                                     </label>
                                 </div>
-                                <div id="nag-send-toast-settings">
-                                    <div class="nag-setting-row">
-                                        <div class="nag-setting-item">
+                                <div id="rcb-send-toast-settings">
+                                    <div class="rcb-setting-row">
+                                        <div class="rcb-setting-item">
                                             <label>等待超时 (ms)</label>
-                                            <input type="number" id="nag-set-send-toast-timeout" min="5000" step="5000">
+                                            <input type="number" id="rcb-set-send-toast-timeout" min="5000" step="5000">
                                         </div>
-                                        <div class="nag-setting-item">
+                                        <div class="rcb-setting-item">
                                             <label>额外等待 (ms)</label>
-                                            <input type="number" id="nag-set-send-post-toast-wait" min="0" step="500">
+                                            <input type="number" id="rcb-set-send-post-toast-wait" min="0" step="500">
                                         </div>
                                     </div>
                                 </div>
@@ -2086,43 +2105,43 @@ export function initNovelUI(host) {
                         </div>
                         
                         <!-- 回复阶段模块 -->
-                        <div class="nag-module nag-module-reply">
-                            <div class="nag-module-header">
-                                <span class="nag-module-icon">📥</span>
-                                <span class="nag-module-title">回复阶段</span>
+                        <div class="rcb-module rcb-module-reply">
+                            <div class="rcb-module-header">
+                                <span class="rcb-module-icon">📥</span>
+                                <span class="rcb-module-title">回复阶段</span>
                             </div>
-                            <div class="nag-module-body">
-                                <div class="nag-module-desc">AI回复完成后，等待总结等插件处理完成</div>
-                                <small class="nag-hint">角色之间随机等待 5～20 秒；若回复后等待设置更长，则按较长时间等待。网络中断自动继续前等待 20～30 秒，累计中断 3 次后停止。</small>
-                                <div class="nag-setting-row">
-                                    <div class="nag-setting-item">
+                            <div class="rcb-module-body">
+                                <div class="rcb-module-desc">AI回复完成后，等待总结等插件处理完成</div>
+                                <small class="rcb-hint">角色之间随机等待 5～20 秒；若回复后等待设置更长，则按较长时间等待。网络中断自动继续前等待 20～30 秒，累计中断 3 次后停止。</small>
+                                <div class="rcb-setting-row">
+                                    <div class="rcb-setting-item">
                                         <label>回复后等待 (ms)</label>
-                                        <input type="number" id="nag-set-reply-wait" min="0" step="1000">
+                                        <input type="number" id="rcb-set-reply-wait" min="0" step="1000">
                                     </div>
-                                    <div class="nag-setting-item">
+                                    <div class="rcb-setting-item">
                                         <label>稳定检查间隔 (ms)</label>
-                                        <input type="number" id="nag-set-stability-interval" min="500" step="500">
+                                        <input type="number" id="rcb-set-stability-interval" min="500" step="500">
                                     </div>
                                 </div>
-                                <div class="nag-setting-item">
+                                <div class="rcb-setting-item">
                                     <label>稳定次数</label>
-                                    <input type="number" id="nag-set-stability-count" min="1" style="width: 100px;">
+                                    <input type="number" id="rcb-set-stability-count" min="1" style="width: 100px;">
                                 </div>
-                                <div class="nag-checkbox-group">
-                                    <label class="nag-checkbox-label">
-                                        <input type="checkbox" id="nag-set-reply-toast-detection">
+                                <div class="rcb-checkbox-group">
+                                    <label class="rcb-checkbox-label">
+                                        <input type="checkbox" id="rcb-set-reply-toast-detection">
                                         <span>💬 启用弹窗检测</span>
                                     </label>
                                 </div>
-                                <div id="nag-reply-toast-settings">
-                                    <div class="nag-setting-row">
-                                        <div class="nag-setting-item">
+                                <div id="rcb-reply-toast-settings">
+                                    <div class="rcb-setting-row">
+                                        <div class="rcb-setting-item">
                                             <label>等待超时 (ms)</label>
-                                            <input type="number" id="nag-set-reply-toast-timeout" min="10000" step="10000">
+                                            <input type="number" id="rcb-set-reply-toast-timeout" min="10000" step="10000">
                                         </div>
-                                        <div class="nag-setting-item">
+                                        <div class="rcb-setting-item">
                                             <label>额外等待 (ms)</label>
-                                            <input type="number" id="nag-set-reply-post-toast-wait" min="0" step="500">
+                                            <input type="number" id="rcb-set-reply-post-toast-wait" min="0" step="500">
                                         </div>
                                     </div>
                                 </div>
@@ -2130,32 +2149,32 @@ export function initNovelUI(host) {
                         </div>
                         
                         <!-- 生成控制模块 -->
-                        <div class="nag-module nag-module-control">
-                            <div class="nag-module-header">
-                                <span class="nag-module-icon">🔧</span>
-                                <span class="nag-module-title">生成控制</span>
+                        <div class="rcb-module rcb-module-control">
+                            <div class="rcb-module-header">
+                                <span class="rcb-module-icon">🔧</span>
+                                <span class="rcb-module-title">生成控制</span>
                             </div>
-                            <div class="nag-module-body">
-                                <div class="nag-module-desc">控制自动生成的行为参数</div>
+                            <div class="rcb-module-body">
+                                <div class="rcb-module-desc">控制自动生成的行为参数</div>
                                 <!-- 小说模式专用，已隐藏 -->
-                                <div class="nag-setting-row" style="display:none">
-                                    <div class="nag-setting-item">
+                                <div class="rcb-setting-row" style="display:none">
+                                    <div class="rcb-setting-item">
                                         <label>自动保存间隔</label>
-                                        <input type="number" id="nag-set-autosave" min="1">
+                                        <input type="number" id="rcb-set-autosave" min="1">
                                     </div>
-                                    <div class="nag-setting-item">
+                                    <div class="rcb-setting-item">
                                         <label>最大重试</label>
-                                        <input type="number" id="nag-set-retries" min="1">
+                                        <input type="number" id="rcb-set-retries" min="1">
                                     </div>
                                 </div>
-                                <div class="nag-setting-item">
-                                    <label id="nag-minlen-label">最小字数（防截断）</label>
-                                    <input type="number" id="nag-set-minlen" min="0" style="width: 100px;">
+                                <div class="rcb-setting-item">
+                                    <label id="rcb-minlen-label">最小字数（防截断）</label>
+                                    <input type="number" id="rcb-set-minlen" min="0" style="width: 100px;">
                                 </div>
                             </div>
                         </div>
                         
-                        <div class="nag-debug-hint">控制台调试: <code>nagDebug()</code></div>
+                        <div class="rcb-debug-hint">控制台调试: <code>rcbDebug()</code></div>
                     </div>
                 </div>
 
@@ -2163,13 +2182,13 @@ export function initNovelUI(host) {
 
             </div>
         </div>
-        <dialog id="nag-role-image-preview" class="nag-role-image-preview-layer" aria-label="角色原图" hidden>
-            <div class="nag-role-image-preview-dialog">
-                <button type="button" class="nag-role-image-preview-close" aria-label="关闭">✕</button>
+        <dialog id="rcb-role-image-preview" class="rcb-role-image-preview-layer" aria-label="角色原图" hidden>
+            <div class="rcb-role-image-preview-dialog">
+                <button type="button" class="rcb-role-image-preview-close" aria-label="关闭">✕</button>
                 <img alt="" decoding="async">
-                <div class="nag-role-image-preview-bar">
-                    <span class="nag-role-image-preview-caption"></span>
-                    <button type="button" class="menu_button nag-role-image-preview-toggle"></button>
+                <div class="rcb-role-image-preview-bar">
+                    <span class="rcb-role-image-preview-caption"></span>
+                    <button type="button" class="menu_button rcb-role-image-preview-toggle"></button>
                 </div>
             </div>
         </dialog>
@@ -2177,7 +2196,7 @@ export function initNovelUI(host) {
 
         $('#extensions_settings').append(html);
         // Full-screen viewer lives on <body> so panel transforms/overflow cannot confine it.
-        $('#nag-role-image-preview').appendTo(document.body);
+        $('#rcb-role-image-preview').appendTo(document.body);
         bindEvents();
         syncUI();
         applyPanelStates();
@@ -2186,29 +2205,29 @@ export function initNovelUI(host) {
     function applyPanelStates() {
         Object.entries(settings.panelCollapsed).forEach(([panelId, isCollapsed]) => {
             if (isCollapsed) {
-                $(`#nag-panel-${panelId}`).addClass('collapsed');
+                $(`#rcb-panel-${panelId}`).addClass('collapsed');
             }
         });
     }
 
     function bindEvents() {
-        $('#nag-role-sort-toggle').on('click', () => {
+        $('#rcb-role-sort-toggle').on('click', () => {
             settings.roleListSort = roleSortMode() === 'pending-first' ? 'original' : 'pending-first';
             roleRowsPage = 0;
             saveSettings();
             updateUI();
-            $('#nag-role-results').scrollTop(0);
+            $('#rcb-role-results').scrollTop(0);
         });
-        $('#nag-role-correction-toggle').on('click', () => {
+        $('#rcb-role-correction-toggle').on('click', () => {
             roleCorrection = !roleCorrection;
             updateUI();
         });
-        $('#nag-role-rows-more, #nag-role-rows-prev').on('click', function () {
+        $('#rcb-role-rows-more, #rcb-role-rows-prev').on('click', function () {
             roleRowsPage = Math.max(0, roleRowsPage + (this.id.endsWith('-prev') ? -1 : 1));
             updateUI();
-            $('#nag-role-results').scrollTop(0);
+            $('#rcb-role-results').scrollTop(0);
         });
-        $('#nag-role-rows-jump').on('click', () => {
+        $('#rcb-role-rows-jump').on('click', () => {
             const batch = currentChatBatch();
             const names = batch?.names || parseRoleNames(settings.roleNames);
             if (!names.length) return;
@@ -2225,29 +2244,29 @@ export function initNovelUI(host) {
             roleRowsPage = Math.floor(position / ROLE_ROWS_PAGE);
             updateUI();
             // 翻到那一页后把正在生成的行滚到视野中间，省得自己找
-            const row = $(`#nag-role-results .nag-role-status-row[data-row-key^="${targetIndex}:"]`)[0];
+            const row = $(`#rcb-role-results .rcb-role-status-row[data-row-key^="${targetIndex}:"]`)[0];
             row?.scrollIntoView({ block: 'center' });
         });
-        $('#nag-queue-add').on('click', () => {
-            const input = $('#nag-queue-add-name');
+        $('#rcb-queue-add').on('click', () => {
+            const input = $('#rcb-queue-add-name');
             const name = String(input.val() || '').trim();
             if (!name) return;
             try {
                 roleRunner.addQueueNames([name]);
                 input.val('');
-                $('#nag-set-prompt').val(settings.roleNames);
+                $('#rcb-set-prompt').val(settings.roleNames);
                 saveSettings();
                 updateUI();
             } catch (error) {
                 toastr.warning(error.message);
             }
         });
-        $('#nag-archive-more, #nag-archive-prev').on('click', function () {
+        $('#rcb-archive-more, #rcb-archive-prev').on('click', function () {
             archiveRowsPage = Math.max(0, archiveRowsPage + (this.id.endsWith('-prev') ? -1 : 1));
             updateUI();
-            $('#nag-archive-list').scrollTop(0);
+            $('#rcb-archive-list').scrollTop(0);
         });
-        $('#nag-role-results, #nag-parked-list').on('click', '.nag-role-failure', function () {
+        $('#rcb-role-results, #rcb-parked-list').on('click', '.rcb-role-failure', function () {
             const items = currentChatBatch()?.items || [];
             const item = this.dataset.id
                 ? items.find((entry) => entry.id === this.dataset.id)
@@ -2261,12 +2280,12 @@ export function initNovelUI(host) {
                 { timeOut: 8000 },
             );
         });
-        $('#nag-parked-restore-all').on('click', () => {
+        $('#rcb-parked-restore-all').on('click', () => {
             if (fileOperation) return;
             try {
                 const count = roleRunner.restoreAllParked();
                 if (!count) return toastr.info('暂移区为空');
-                $('#nag-set-prompt').val(settings.roleNames);
+                $('#rcb-set-prompt').val(settings.roleNames);
                 saveSettings();
                 updateUI();
                 toastr.success(
@@ -2278,7 +2297,7 @@ export function initNovelUI(host) {
                 toastr.warning(error.message);
             }
         });
-        $('#nag-parked-copy').on('click', async () => {
+        $('#rcb-parked-copy').on('click', async () => {
             const names = getVisibleParkedEntries().map((item) => item.name);
             if (!names.length) return toastr.info('暂移区为空');
             const text = names.join('\n');
@@ -2299,7 +2318,7 @@ export function initNovelUI(host) {
                 toastr.warning('复制失败，请检查浏览器剪贴板权限');
             }
         });
-        $('#nag-btn-audit-replies').on('click', async () => {
+        $('#rcb-btn-audit-replies').on('click', async () => {
             if (settings.isRunning || fileOperation) return;
             try {
                 await roleRunner.auditReplies();
@@ -2309,26 +2328,26 @@ export function initNovelUI(host) {
                 toastr.warning(error.message);
             }
         });
-        $('#nag-mode-auto').on('click', () => {
+        $('#rcb-mode-auto').on('click', () => {
             if (settings.isRunning || fileOperation || !settings.manualMode) return;
             settings.manualMode = false;
             saveSettings();
             updateUI();
         });
-        $('#nag-mode-manual').on('click', () => {
+        $('#rcb-mode-manual').on('click', () => {
             if (settings.isRunning || fileOperation || settings.manualMode) return;
             settings.manualMode = true;
             saveSettings();
             updateUI();
         });
-        $('#nag-role-results, #nag-parked-list').on('click', '.nag-manual-gen', function () {
+        $('#rcb-role-results, #rcb-parked-list').on('click', '.rcb-manual-gen', function () {
             if (settings.isRunning || fileOperation) return;
             const id = this.dataset.id || null;
             const name = this.dataset.name || null;
             if (!id && !name) return;
             void startGeneration({ id, name });
         });
-        $('#nag-role-results, #nag-parked-list').on('click', '.nag-queue-action', function () {
+        $('#rcb-role-results, #rcb-parked-list').on('click', '.rcb-queue-action', function () {
             try {
                 const action = this.dataset.action;
                 const id = this.dataset.id || '';
@@ -2337,7 +2356,7 @@ export function initNovelUI(host) {
                 else if ((action === 'restore' || action === 'restore-origin') && (!id || !currentChatBatch()) && name)
                     roleRunner.unparkRole(name, action);
                 else roleRunner.editQueue(action, id);
-                $('#nag-set-prompt').val(settings.roleNames);
+                $('#rcb-set-prompt').val(settings.roleNames);
                 saveSettings();
                 updateUI();
             } catch (error) {
@@ -2345,7 +2364,7 @@ export function initNovelUI(host) {
             }
         });
         let queueDrag = null;
-        $('#nag-role-results').on('pointerdown', '.nag-queue-drag', function (event) {
+        $('#rcb-role-results').on('pointerdown', '.rcb-queue-drag', function (event) {
             const original = event.originalEvent;
             const handle = this;
             const startX = original.clientX;
@@ -2356,7 +2375,7 @@ export function initNovelUI(host) {
                 if (queueDrag !== drag) return;
                 drag.active = true;
                 handle.setPointerCapture(drag.pointer);
-                handle.classList.add('nag-drag-active');
+                handle.classList.add('rcb-drag-active');
             }, 400);
             const move = (e) => {
                 if (queueDrag !== drag || e.pointerId !== drag.pointer) return;
@@ -2365,9 +2384,9 @@ export function initNovelUI(host) {
                     return;
                 }
                 e.preventDefault();
-                const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('.nag-role-status-row');
-                drag.target = target?.querySelector('.nag-queue-drag')?.dataset.id || null;
-                const list = document.getElementById('nag-role-results');
+                const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('.rcb-role-status-row');
+                drag.target = target?.querySelector('.rcb-queue-drag')?.dataset.id || null;
+                const list = document.getElementById('rcb-role-results');
                 const rect = list.getBoundingClientRect();
                 if (e.clientY < rect.top + 40) list.scrollTop -= 15;
                 if (e.clientY > rect.bottom - 40) list.scrollTop += 15;
@@ -2378,12 +2397,12 @@ export function initNovelUI(host) {
                 document.removeEventListener('pointermove', move);
                 document.removeEventListener('pointerup', finish);
                 document.removeEventListener('pointercancel', finish);
-                handle.classList.remove('nag-drag-active');
+                handle.classList.remove('rcb-drag-active');
                 queueDrag = null;
                 if (!drag.active || !drag.target || drag.target === drag.id || e.type === 'pointercancel') return;
                 try {
                     roleRunner.editQueue('move', drag.id, drag.target);
-                    $('#nag-set-prompt').val(settings.roleNames);
+                    $('#rcb-set-prompt').val(settings.roleNames);
                     saveSettings();
                     updateUI();
                 } catch (error) {
@@ -2394,7 +2413,7 @@ export function initNovelUI(host) {
             document.addEventListener('pointerup', finish);
             document.addEventListener('pointercancel', finish);
         });
-        $('#nag-role-results').on('click', '.nag-role-status-set', async function () {
+        $('#rcb-role-results').on('click', '.rcb-role-status-set', async function () {
             if (settings.isRunning || fileOperation) return;
             const index = Number(this.dataset.index),
                 status = this.dataset.status;
@@ -2417,24 +2436,24 @@ export function initNovelUI(host) {
                 updateUI();
             }
         });
-        $('#nag-set-reroll-confirm').on('change', function () {
+        $('#rcb-set-reroll-confirm').on('change', function () {
             settings.rerollConfirm = Boolean(this.checked);
             saveSettings();
             if (!settings.rerollConfirm && roleRunner.previewPending())
                 toastr.info('已关闭手动确认；当前待确认的候选版本仍需“用这版替换”或“放弃”');
         });
-        $('#nag-set-buffer-stream').on('change', function () {
+        $('#rcb-set-buffer-stream').on('change', function () {
             settings.bufferModelStream = Boolean(this.checked);
             saveSettings();
         });
-        $('#nag-btn-start').on('click', () => {
+        $('#rcb-btn-start').on('click', () => {
             void startGeneration();
         });
-        $('#nag-btn-pause').on('click', pauseGeneration);
-        $('#nag-btn-resume').on('click', resumeGeneration);
-        $('#nag-btn-stop').on('click', stopGeneration);
-        $('#nag-btn-reset').on('click', resetProgress);
-        $('#nag-btn-restart-role').on('click', async () => {
+        $('#rcb-btn-pause').on('click', pauseGeneration);
+        $('#rcb-btn-resume').on('click', resumeGeneration);
+        $('#rcb-btn-stop').on('click', stopGeneration);
+        $('#rcb-btn-reset').on('click', resetProgress);
+        $('#rcb-btn-restart-role').on('click', async () => {
             if (settings.isRunning) return;
             try {
                 if (await host.confirmRoleRestart()) await resetProgress({ restart: true });
@@ -2443,7 +2462,7 @@ export function initNovelUI(host) {
                 toastr.warning(error.message);
             }
         });
-        $('#nag-btn-error-log').on('click', () => {
+        $('#rcb-btn-error-log').on('click', () => {
             const errors = settings.errorLog || [];
             if (!errors.length) return toastr.info('暂无错误日志');
             downloadFile(
@@ -2452,12 +2471,12 @@ export function initNovelUI(host) {
                 'application/json',
             );
         });
-        $('#nag-btn-clear-errors').on('click', () => {
+        $('#rcb-btn-clear-errors').on('click', () => {
             settings.errorLog = [];
             saveSettings();
             toastr.info('错误日志已清空');
         });
-        $('#nag-btn-restore-prompt').on('click', async () => {
+        $('#rcb-btn-restore-prompt').on('click', async () => {
             if (settings.isRunning || fileOperation) return;
             const batch = currentChatBatch();
             if (!batch || batch.identity !== host.snapshot().identity)
@@ -2482,19 +2501,19 @@ export function initNovelUI(host) {
             }
             updateUI();
         });
-        $('#nag-btn-archive-add').on('click', () => {
-            const names = parseRoleNames(String($('#nag-archive-input').val() || ''));
+        $('#rcb-btn-archive-add').on('click', () => {
+            const names = parseRoleNames(String($('#rcb-archive-input').val() || ''));
             if (!names.length) return toastr.info('请先输入角色名，每行一个');
             void saveRoleArchive(
                 (archive) => mergeRoleArchive(archive, names, settings.roleImageLibrary?.workNames),
                 ({ previous, next }) => {
                     const added = next.length - previous.length;
-                    if (added) $('#nag-archive-input').val('');
+                    if (added) $('#rcb-archive-input').val('');
                     return added ? `已收录 ${added} 个名字` : '这些名字都已在名录中';
                 },
             );
         });
-        $('#nag-btn-archive-collect').on('click', () => {
+        $('#rcb-btn-archive-collect').on('click', () => {
             const batch = currentChatBatch();
             if (!batch) return toastr.info('当前聊天没有批量任务记录');
             const names = [...(batch.items || []), ...(batch.history || [])]
@@ -2509,7 +2528,7 @@ export function initNovelUI(host) {
                 },
             );
         });
-        $('#nag-archive-list').on('click', '.nag-archive-remove', function () {
+        $('#rcb-archive-list').on('click', '.rcb-archive-remove', function () {
             const name = normalizeRoleArchive(settings.roleArchive)[Number($(this).attr('data-index'))];
             if (!name) return;
             void saveRoleArchive(
@@ -2520,7 +2539,7 @@ export function initNovelUI(host) {
                         : `已从名录删除「${name}」，对应角色已重新排队`,
             );
         });
-        $('#nag-btn-archive-clear').on('click', async () => {
+        $('#rcb-btn-archive-clear').on('click', async () => {
             if (!normalizeRoleArchive(settings.roleArchive).length) return toastr.info('名录已经为空');
             const popup = host.getContext()?.Popup?.show;
             if (
@@ -2533,65 +2552,65 @@ export function initNovelUI(host) {
                 return;
             void saveRoleArchive(() => [], '已完成角色名录已清空');
         });
-        $('#nag-btn-export-txt').on('click', () => exportNovel(false));
-        $('#nag-btn-export-json').on('click', () => exportAsJSON(false));
-        $('#nag-btn-role-image-import').on('click', () => {
-            if (!settings.isRunning && !fileOperation) $('#nag-role-image-file').trigger('click');
+        $('#rcb-btn-export-txt').on('click', () => exportNovel(false));
+        $('#rcb-btn-export-json').on('click', () => exportAsJSON(false));
+        $('#rcb-btn-role-image-import').on('click', () => {
+            if (!settings.isRunning && !fileOperation) $('#rcb-role-image-file').trigger('click');
         });
-        $('#nag-role-image-file').on('change', function () {
+        $('#rcb-role-image-file').on('change', function () {
             void importRoleImageFile(this.files?.[0]);
         });
-        $('#nag-btn-role-image-clear').on('click', clearRoleImages);
-        $('#nag-btn-role-checklist-toggle').on('click', () => {
+        $('#rcb-btn-role-image-clear').on('click', clearRoleImages);
+        $('#rcb-btn-role-checklist-toggle').on('click', () => {
             checklistOpen = !checklistOpen;
             renderChecklistPicker(true);
         });
-        $('#nag-role-checklist-search').on('input', () => renderChecklistPicker());
-        $('#nag-role-checklist').on('change', '.nag-role-checklist-check', function () {
+        $('#rcb-role-checklist-search').on('input', () => renderChecklistPicker());
+        $('#rcb-role-checklist').on('change', '.rcb-role-checklist-check', function () {
             if (this.checked) checklistSelection.add(this.value);
             else checklistSelection.delete(this.value);
             updateChecklistCount();
         });
-        $('#nag-role-checklist').on('click', '.nag-role-checklist-all, .nag-role-checklist-none', function () {
-            setChecklistSection(this.dataset.target, this.classList.contains('nag-role-checklist-all'));
+        $('#rcb-role-checklist').on('click', '.rcb-role-checklist-all, .rcb-role-checklist-none', function () {
+            setChecklistSection(this.dataset.target, this.classList.contains('rcb-role-checklist-all'));
         });
-        $('#nag-btn-role-checklist-add').on('click', addChecklistSelection);
-        $('#nag-role-image-preview').on('click', '.nag-role-image-preview-toggle', function () {
+        $('#rcb-btn-role-checklist-add').on('click', addChecklistSelection);
+        $('#rcb-role-image-preview').on('click', '.rcb-role-image-preview-toggle', function () {
             if (settings.isRunning || fileOperation || previewName == null) return;
             const disabled = !isRoleImageDisabled(previewName, settings.roleImageLibrary);
             settings.roleImageLibrary = setRoleImageDisabled(previewName, disabled, settings.roleImageLibrary);
             saveSettings();
             updateUI();
         });
-        $('#nag-role-results').on('click', '.nag-role-thumb[data-index]', function () {
+        $('#rcb-role-results').on('click', '.rcb-role-thumb[data-index]', function () {
             showRoleImagePreview(Number(this.dataset.index));
         });
-        $('#nag-role-image-preview').on('click', function (event) {
+        $('#rcb-role-image-preview').on('click', function (event) {
             // top layer 里的弹层铺满整屏，没有可点的"背景"，所以点图片或容器空白处也关闭。
             const target = event.target;
             const onBackdrop =
                 target === this ||
                 target.tagName === 'IMG' ||
-                target.classList?.contains('nag-role-image-preview-dialog');
-            if (onBackdrop || target.closest('.nag-role-image-preview-close')) closeRoleImagePreview();
+                target.classList?.contains('rcb-role-image-preview-dialog');
+            if (onBackdrop || target.closest('.rcb-role-image-preview-close')) closeRoleImagePreview();
         });
         // 看图里的一切操作都不要冒泡给酒馆：酒馆会当成"点了面板外面"，顺手把扩展页面收起来。
-        $('#nag-role-image-preview').on('pointerdown mousedown touchstart click', function (event) {
+        $('#rcb-role-image-preview').on('pointerdown mousedown touchstart click', function (event) {
             event.stopPropagation();
         });
         // Esc 在 window 捕获阶段拦下，避免同一个按键既关看图、又触发酒馆自己的处理。
         window.addEventListener('keydown', onPreviewKeydown, true);
         // 设置保存是合并写的，页面被切走前补一次，别丢掉最后的改动。
-        $(window).on('pagehide.nagSettings', flushSettings);
+        $(window).on('pagehide.rcbSettings', flushSettings);
         window.addEventListener('popstate', onPreviewPopState);
-        $('#nag-btn-refresh-floors').on('click', () => $('#nag-total-floors').text(getTotalFloors()));
-        $('#nag-btn-refresh-preview').on('click', refreshPreview);
+        $('#rcb-btn-refresh-floors').on('click', () => $('#rcb-total-floors').text(getTotalFloors()));
+        $('#rcb-btn-refresh-preview').on('click', refreshPreview);
         // TXT转世界书入口
 
         // 面板折叠 - 排除帮助按钮
-        $('.nag-panel-header').on('click', function (e) {
+        $('.rcb-panel-header').on('click', function (e) {
             // 如果点击的是帮助按钮区域，不处理折叠
-            if ($(e.target).closest('.nag-help-btn').length > 0) {
+            if ($(e.target).closest('.rcb-help-btn').length > 0) {
                 return;
             }
             const panelId = $(this).data('panel');
@@ -2599,7 +2618,7 @@ export function initNovelUI(host) {
         });
 
         // 帮助按钮 - 使用原生事件绑定
-        document.querySelectorAll('.nag-help-btn').forEach((btn) => {
+        document.querySelectorAll('.rcb-help-btn').forEach((btn) => {
             const topic = btn.getAttribute('data-help');
 
             // 阻止事件冒泡（不使用 preventDefault，否则会阻止 click）
@@ -2640,118 +2659,118 @@ export function initNovelUI(host) {
         });
 
         // 导出设置
-        $('#nag-set-export-all').on('change', function () {
+        $('#rcb-set-export-all').on('change', function () {
             settings.exportAll = $(this).prop('checked');
             updateUI();
             saveSettings();
         });
-        $('#nag-set-start-floor').on('change', function () {
+        $('#rcb-set-start-floor').on('change', function () {
             settings.exportStartFloor = +$(this).val() || 0;
             saveSettings();
         });
-        $('#nag-set-end-floor').on('change', function () {
+        $('#rcb-set-end-floor').on('change', function () {
             settings.exportEndFloor = +$(this).val() || 99999;
             saveSettings();
         });
-        $('#nag-set-include-user').on('change', function () {
+        $('#rcb-set-include-user').on('change', function () {
             settings.exportIncludeUser = $(this).prop('checked');
             saveSettings();
         });
-        $('#nag-set-include-ai').on('change', function () {
+        $('#rcb-set-include-ai').on('change', function () {
             settings.exportIncludeAI = $(this).prop('checked');
             saveSettings();
         });
-        $('#nag-set-use-raw').on('change', function () {
+        $('#rcb-set-use-raw').on('change', function () {
             settings.useRawContent = $(this).prop('checked');
             saveSettings();
             refreshPreview();
         });
 
         // 标签提取
-        $('#nag-set-extract-mode').on('change', function () {
+        $('#rcb-set-extract-mode').on('change', function () {
             settings.extractMode = $(this).val();
             toggleTagSettings();
             saveSettings();
             refreshPreview();
         });
-        $('#nag-set-tags').on('change', function () {
+        $('#rcb-set-tags').on('change', function () {
             settings.extractTags = $(this).val();
             saveSettings();
             refreshPreview();
         });
-        $('#nag-set-exclude-tags').on('change', function () {
+        $('#rcb-set-exclude-tags').on('change', function () {
             settings.excludeTags = $(this).val();
             saveSettings();
             refreshPreview();
         });
-        $('#nag-set-separator').on('change', function () {
+        $('#rcb-set-separator').on('change', function () {
             settings.tagSeparator = $(this).val().replace(/\\n/g, '\n');
             saveSettings();
             refreshPreview();
         });
 
         // 发送阶段弹窗检测
-        $('#nag-set-send-toast-detection').on('change', function () {
+        $('#rcb-set-send-toast-detection').on('change', function () {
             settings.enableSendToastDetection = $(this).prop('checked');
             updateUI();
             saveSettings();
         });
-        $('#nag-set-send-toast-timeout').on('change', function () {
+        $('#rcb-set-send-toast-timeout').on('change', function () {
             settings.sendToastWaitTimeout = +$(this).val() || 60000;
             saveSettings();
         });
-        $('#nag-set-send-post-toast-wait').on('change', function () {
+        $('#rcb-set-send-post-toast-wait').on('change', function () {
             settings.sendPostToastWaitTime = +$(this).val() || 1000;
             saveSettings();
         });
 
         // 回复阶段设置
-        $('#nag-set-reply-wait').on('change', function () {
+        $('#rcb-set-reply-wait').on('change', function () {
             settings.replyWaitTime = +$(this).val() || 5000;
             saveSettings();
         });
-        $('#nag-set-stability-interval').on('change', function () {
+        $('#rcb-set-stability-interval').on('change', function () {
             settings.stabilityCheckInterval = +$(this).val() || 1000;
             saveSettings();
         });
-        $('#nag-set-stability-count').on('change', function () {
+        $('#rcb-set-stability-count').on('change', function () {
             settings.stabilityRequiredCount = +$(this).val() || 3;
             saveSettings();
         });
-        $('#nag-set-reply-toast-detection').on('change', function () {
+        $('#rcb-set-reply-toast-detection').on('change', function () {
             settings.enableReplyToastDetection = $(this).prop('checked');
             updateUI();
             saveSettings();
         });
-        $('#nag-set-reply-toast-timeout').on('change', function () {
+        $('#rcb-set-reply-toast-timeout').on('change', function () {
             settings.replyToastWaitTimeout = +$(this).val() || 300000;
             saveSettings();
         });
-        $('#nag-set-reply-post-toast-wait').on('change', function () {
+        $('#rcb-set-reply-post-toast-wait').on('change', function () {
             settings.replyPostToastWaitTime = +$(this).val() || 2000;
             saveSettings();
         });
 
         // 生成控制
-        $('#nag-set-mode').on('change', function () {
+        $('#rcb-set-mode').on('change', function () {
             if (settings.isRunning) return;
             settings.generationMode = $(this).val() === 'role-batch' ? 'role-batch' : 'novel';
             if (settings.generationMode === 'role-batch') roleRunner.saveInput();
             if (settings.generationMode === 'role-batch' && settings.roleBatch?.inputLimit) {
                 settings.totalChapters = settings.roleBatch.inputLimit;
-                $('#nag-set-total').val(settings.totalChapters);
+                $('#rcb-set-total').val(settings.totalChapters);
             }
-            $('#nag-set-prompt').val(settings.roleNames);
+            $('#rcb-set-prompt').val(settings.roleNames);
             saveSettings();
             updateUI();
         });
-        $('#nag-set-total').on('input change', function () {
+        $('#rcb-set-total').on('input change', function () {
             settings.totalChapters = +$(this).val() || 1000;
             if (settings.generationMode === 'role-batch') roleRunner.saveInput();
             saveSettings();
             updateUI();
         });
-        $('#nag-set-prompt').on('input', function () {
+        $('#rcb-set-prompt').on('input', function () {
             if (settings.generationMode === 'role-batch') {
                 settings.roleNames = $(this).val();
                 // 打字时不要逐键落盘和重建列表：一次按键就要序列化整份设置、
@@ -2763,8 +2782,8 @@ export function initNovelUI(host) {
             saveSettings();
             updateUI();
         });
-        $('#nag-set-prompt').on('change blur', () => commitRosterInput());
-        $('#nag-set-prompt').on('change', function () {
+        $('#rcb-set-prompt').on('change blur', () => commitRosterInput());
+        $('#rcb-set-prompt').on('change', function () {
             if (settings.generationMode !== 'role-batch') return;
             const duplicates = duplicateRoleNames(settings.roleNames);
             settings.roleNames = parseRoleNames(settings.roleNames).join('\n');
@@ -2772,31 +2791,31 @@ export function initNovelUI(host) {
             roleRunner.saveInput();
             if (duplicates.length) toastr.info(`已去除 ${duplicates.length} 个重复全名；不同作品或版本不会合并`);
         });
-        $('#nag-set-autosave').on('change', function () {
+        $('#rcb-set-autosave').on('change', function () {
             settings.autoSaveInterval = +$(this).val() || 50;
             saveSettings();
         });
-        $('#nag-set-retries').on('change', function () {
+        $('#rcb-set-retries').on('change', function () {
             settings.maxRetries = +$(this).val() || 3;
             saveSettings();
         });
-        $('#nag-set-minlen').on('change', function () {
+        $('#rcb-set-minlen').on('change', function () {
             settings.minChapterLength = +$(this).val() || 100;
             saveSettings();
         });
-        $('#nag-set-min-tokens').on('change', function () {
+        $('#rcb-set-min-tokens').on('change', function () {
             settings.minRoleTokens = Math.max(0, Math.floor(Number($(this).val()) || 0));
             $(this).val(settings.minRoleTokens);
             saveSettings();
         });
-        $('#nag-set-isolate-result').on('change', async function () {
+        $('#rcb-set-isolate-result').on('change', async function () {
             const wanted = $(this).prop('checked');
             const previous = settings.isolateRoleResult;
             if (settings.isRunning || host.snapshot().generating) {
                 $(this).prop('checked', previous);
                 return toastr.warning('请等待当前生成停止后切换结果隔离');
             }
-            $(this).add('#nag-btn-start, #nag-btn-reset, #nag-btn-restart-role').prop('disabled', true);
+            $(this).add('#rcb-btn-start, #rcb-btn-reset, #rcb-btn-restart-role').prop('disabled', true);
             try {
                 if (!wanted) await resultIsolation.resetProtection();
                 settings.isolateRoleResult = wanted;
@@ -2817,45 +2836,45 @@ export function initNovelUI(host) {
 
     function syncUI() {
         // 生成设置
-        $('#nag-set-total').val(settings.totalChapters);
-        $('#nag-set-mode').val(settings.generationMode);
-        $('#nag-set-prompt').val(settings.generationMode === 'role-batch' ? settings.roleNames : settings.prompt);
+        $('#rcb-set-total').val(settings.totalChapters);
+        $('#rcb-set-mode').val(settings.generationMode);
+        $('#rcb-set-prompt').val(settings.generationMode === 'role-batch' ? settings.roleNames : settings.prompt);
 
         // 导出设置
-        $('#nag-set-export-all').prop('checked', settings.exportAll);
-        $('#nag-set-start-floor').val(settings.exportStartFloor);
-        $('#nag-set-end-floor').val(settings.exportEndFloor);
-        $('#nag-set-include-user').prop('checked', settings.exportIncludeUser);
-        $('#nag-set-include-ai').prop('checked', settings.exportIncludeAI);
-        $('#nag-set-use-raw').prop('checked', settings.useRawContent);
+        $('#rcb-set-export-all').prop('checked', settings.exportAll);
+        $('#rcb-set-start-floor').val(settings.exportStartFloor);
+        $('#rcb-set-end-floor').val(settings.exportEndFloor);
+        $('#rcb-set-include-user').prop('checked', settings.exportIncludeUser);
+        $('#rcb-set-include-ai').prop('checked', settings.exportIncludeAI);
+        $('#rcb-set-use-raw').prop('checked', settings.useRawContent);
 
         // 标签提取
-        $('#nag-set-extract-mode').val(settings.extractMode);
-        $('#nag-set-tags').val(settings.extractTags);
-        $('#nag-set-exclude-tags').val(settings.excludeTags);
-        $('#nag-set-separator').val(settings.tagSeparator.replace(/\n/g, '\\n'));
+        $('#rcb-set-extract-mode').val(settings.extractMode);
+        $('#rcb-set-tags').val(settings.extractTags);
+        $('#rcb-set-exclude-tags').val(settings.excludeTags);
+        $('#rcb-set-separator').val(settings.tagSeparator.replace(/\n/g, '\\n'));
 
         // 发送阶段弹窗检测
-        $('#nag-set-send-toast-detection').prop('checked', settings.enableSendToastDetection);
-        $('#nag-set-send-toast-timeout').val(settings.sendToastWaitTimeout);
-        $('#nag-set-send-post-toast-wait').val(settings.sendPostToastWaitTime);
+        $('#rcb-set-send-toast-detection').prop('checked', settings.enableSendToastDetection);
+        $('#rcb-set-send-toast-timeout').val(settings.sendToastWaitTimeout);
+        $('#rcb-set-send-post-toast-wait').val(settings.sendPostToastWaitTime);
 
         // 回复阶段设置
-        $('#nag-set-reply-wait').val(settings.replyWaitTime);
-        $('#nag-set-stability-interval').val(settings.stabilityCheckInterval);
-        $('#nag-set-stability-count').val(settings.stabilityRequiredCount);
-        $('#nag-set-reply-toast-detection').prop('checked', settings.enableReplyToastDetection);
-        $('#nag-set-reply-toast-timeout').val(settings.replyToastWaitTimeout);
-        $('#nag-set-reply-post-toast-wait').val(settings.replyPostToastWaitTime);
+        $('#rcb-set-reply-wait').val(settings.replyWaitTime);
+        $('#rcb-set-stability-interval').val(settings.stabilityCheckInterval);
+        $('#rcb-set-stability-count').val(settings.stabilityRequiredCount);
+        $('#rcb-set-reply-toast-detection').prop('checked', settings.enableReplyToastDetection);
+        $('#rcb-set-reply-toast-timeout').val(settings.replyToastWaitTimeout);
+        $('#rcb-set-reply-post-toast-wait').val(settings.replyPostToastWaitTime);
 
         // 生成控制
-        $('#nag-set-autosave').val(settings.autoSaveInterval);
-        $('#nag-set-retries').val(settings.maxRetries);
-        $('#nag-set-minlen').val(settings.minChapterLength);
-        $('#nag-set-min-tokens').val(Math.max(0, Number(settings.minRoleTokens) || 0));
-        $('#nag-set-isolate-result').prop('checked', Boolean(settings.isolateRoleResult));
-        $('#nag-set-reroll-confirm').prop('checked', settings.rerollConfirm);
-        $('#nag-set-buffer-stream').prop('checked', Boolean(settings.bufferModelStream));
+        $('#rcb-set-autosave').val(settings.autoSaveInterval);
+        $('#rcb-set-retries').val(settings.maxRetries);
+        $('#rcb-set-minlen').val(settings.minChapterLength);
+        $('#rcb-set-min-tokens').val(Math.max(0, Number(settings.minRoleTokens) || 0));
+        $('#rcb-set-isolate-result').prop('checked', Boolean(settings.isolateRoleResult));
+        $('#rcb-set-reroll-confirm').prop('checked', settings.rerollConfirm);
+        $('#rcb-set-buffer-stream').prop('checked', Boolean(settings.bufferModelStream));
         resultIsolation?.refresh();
 
         toggleTagSettings();
@@ -2896,16 +2915,16 @@ export function initNovelUI(host) {
                             wide: true,
                             allowVerticalScrolling: true,
                             onOpen(popup) {
-                                popup.dlg.classList.add('nag-compare-dialog');
+                                popup.dlg.classList.add('rcb-compare-dialog');
                                 if (!plan) return;
-                                const area = popup.content.querySelector('.nag-merge-panel');
+                                const area = popup.content.querySelector('.rcb-merge-panel');
                                 if (!area) return;
-                                const output = area.querySelector('.nag-merge-output');
-                                const status = area.querySelector('.nag-merge-status');
-                                const save = area.querySelector('.nag-merge-save');
-                                const preview = area.querySelector('.nag-merge-preview');
-                                const back = area.querySelector('.nag-merge-back');
-                                const blocks = area.querySelector('.nag-merge-blocks');
+                                const output = area.querySelector('.rcb-merge-output');
+                                const status = area.querySelector('.rcb-merge-status');
+                                const save = area.querySelector('.rcb-merge-save');
+                                const preview = area.querySelector('.rcb-merge-preview');
+                                const back = area.querySelector('.rcb-merge-back');
+                                const blocks = area.querySelector('.rcb-merge-blocks');
                                 let draft = null,
                                     saving = false;
                                 area.addEventListener('change', () => {
@@ -2917,7 +2936,7 @@ export function initNovelUI(host) {
                                     const count = plan.filter((group) => group.type === 'choice').length;
                                     const selected = Array.from({ length: count }, (_, i) =>
                                         Array.from(
-                                            area.querySelectorAll(`input[name="nag-merge-${i}"]:checked`),
+                                            area.querySelectorAll(`input[name="rcb-merge-${i}"]:checked`),
                                             (input) => input.value,
                                         ),
                                     );
@@ -3019,8 +3038,8 @@ export function initNovelUI(host) {
             ).length;
             const total = batch ? Math.max(0, batch.names.length - parkedInRoster) : settings.totalChapters;
             const completed = progressCountCache?.completed ?? settings.currentChapter;
-            $('#nag-time-elapsed').text(formatDuration(elapsed));
-            $('#nag-time-remaining').text(formatDuration(avg * Math.max(0, total - completed)));
+            $('#rcb-time-elapsed').text(formatDuration(elapsed));
+            $('#rcb-time-remaining').text(formatDuration(avg * Math.max(0, total - completed)));
         }, 1000);
         log('扩展已加载', 'success');
     });
@@ -3042,16 +3061,16 @@ export function initNovelUI(host) {
             rosterCommitTimer = null;
             flushSettings();
             closeRoleImagePreview();
-            $('#nag-role-image-preview').remove();
+            $('#rcb-role-image-preview').remove();
             window.removeEventListener('keydown', onPreviewKeydown, true);
             window.removeEventListener('popstate', onPreviewPopState);
-            $(window).off('pagehide.nagSettings');
+            $(window).off('pagehide.rcbSettings');
             resultIsolation?.dispose();
             roleSelection?.dispose();
             bufferedStream.dispose();
-            $('#nag-chat-bar').remove();
-            $('#nag-container').remove();
-            if (window.nagDebug === debugRawContent) delete window.nagDebug;
+            $('#rcb-chat-bar').remove();
+            $('#rcb-container').remove();
+            if (window.rcbDebug === debugRawContent) delete window.rcbDebug;
             instance = null;
         },
     };

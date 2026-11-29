@@ -116,7 +116,7 @@ try {
                 },
                 { count, archiveCount },
             );
-            await page.waitForSelector('#nag-role-results .nag-role-status-row');
+            await page.waitForSelector('#rcb-role-results .rcb-role-status-row');
             const result = await page.evaluate(async () => {
                 const frame = () => new Promise((done) => requestAnimationFrame(done));
                 const measure = async (action, repeats = 5) => {
@@ -134,25 +134,25 @@ try {
                         max: +values.at(-1).toFixed(1),
                     };
                 };
-                const rowCount = () => document.querySelectorAll('#nag-role-results .nag-role-status-row').length;
+                const rowCount = () => document.querySelectorAll('#rcb-role-results .rcb-role-status-row').length;
                 const initialRows = rowCount();
-                const refresh = await measure(() => $('#nag-set-export-all').trigger('change'));
-                const correctionToggle = await measure(() => $('#nag-role-correction-toggle').trigger('click'), 2);
-                $('#nag-role-correction-toggle').trigger('click');
+                const refresh = await measure(() => $('#rcb-set-export-all').trigger('change'));
+                const correctionToggle = await measure(() => $('#rcb-role-correction-toggle').trigger('click'), 2);
+                $('#rcb-role-correction-toggle').trigger('click');
                 const correction = await measure(async (i) => {
-                    document.querySelector('.nag-role-status-set[data-status="failed"]').click();
+                    document.querySelector('.rcb-role-status-set[data-status="failed"]').click();
                     for (let tick = 0; tick < 20; tick++) await Promise.resolve();
-                    if (!document.querySelector('.nag-role-status-name').textContent.includes('（手动）'))
+                    if (!document.querySelector('.rcb-role-status-name').textContent.includes('（手动）'))
                         throw new Error(`Correction did not complete: ${i}`);
                 }, 3);
-                const expand = await measure(() => $('#nag-role-rows-more').trigger('click'), 4);
+                const expand = await measure(() => $('#rcb-role-rows-more').trigger('click'), 4);
                 const expandedRows = rowCount();
-                const expandedRefresh = await measure(() => $('#nag-set-export-all').trigger('change'));
-                const archiveExpand = await measure(() => $('#nag-archive-more').trigger('click'), 4);
+                const expandedRefresh = await measure(() => $('#rcb-set-export-all').trigger('change'));
+                const archiveExpand = await measure(() => $('#rcb-archive-more').trigger('click'), 4);
                 const archiveDelete = await measure(async () => {
-                    const row = document.querySelector('.nag-archive-row');
-                    const removed = row?.querySelector('.nag-archive-name')?.textContent;
-                    row?.querySelector('.nag-archive-remove')?.click();
+                    const row = document.querySelector('.rcb-archive-row');
+                    const removed = row?.querySelector('.rcb-archive-name')?.textContent;
+                    row?.querySelector('.rcb-archive-remove')?.click();
                     for (let tick = 0; tick < 20; tick++) await Promise.resolve();
                     const item = window.fixture.roleBatch.items.find((entry) => entry.name === removed);
                     if (
@@ -165,11 +165,11 @@ try {
                 const gaps = [];
                 let lastFrame = await new Promise((done) => requestAnimationFrame(done));
                 for (let i = 0; i < 60; i++) {
-                    const list = document.querySelector('#nag-role-results');
+                    const list = document.querySelector('#rcb-role-results');
                     list.style.maxHeight = '300px';
                     list.style.overflowY = 'auto';
                     list.scrollTop = (i / 59) * list.scrollHeight;
-                    if (i % 15 === 0) $('#nag-set-export-all').trigger('change');
+                    if (i % 15 === 0) $('#rcb-set-export-all').trigger('change');
                     const now = await new Promise((done) => requestAnimationFrame(done));
                     gaps.push(now - lastFrame);
                     lastFrame = now;
@@ -179,18 +179,18 @@ try {
                     p95FrameGap: +gaps[Math.floor(gaps.length * 0.95)].toFixed(1),
                     maxFrameGap: +gaps.at(-1).toFixed(1),
                 };
-                if (document.querySelector('#nag-role-rows-prev')) {
-                    const first = document.querySelector('.nag-role-status-set');
+                if (document.querySelector('#rcb-role-rows-prev')) {
+                    const first = document.querySelector('.rcb-role-status-set');
                     const target = Number(first.dataset.index);
-                    document.querySelector('.nag-role-status-set[data-status="complete"]').click();
+                    document.querySelector('.rcb-role-status-set[data-status="complete"]').click();
                     for (let i = 0; i < 20; i++) await Promise.resolve();
                     if (window.fixture.roleBatch.items[target].manualStatus !== 'complete')
                         throw new Error('Wrong cross-page correction target');
-                    const removed = document.querySelector('.nag-archive-name').textContent;
-                    document.querySelector('.nag-archive-remove').click();
+                    const removed = document.querySelector('.rcb-archive-name').textContent;
+                    document.querySelector('.rcb-archive-remove').click();
                     for (let i = 0; i < 20; i++) await Promise.resolve();
-                    $('#nag-role-rows-prev').trigger('click');
-                    const index = Number(document.querySelector('.nag-role-status-set').dataset.index);
+                    $('#rcb-role-rows-prev').trigger('click');
+                    const index = Number(document.querySelector('.rcb-role-status-set').dataset.index);
                     if (index !== target - 100) throw new Error('Previous page index mismatch');
                     $(window).trigger('pagehide');
                     if (window.saved.roleArchive.includes(removed)) throw new Error('Wrong archive deletion target');
@@ -200,7 +200,7 @@ try {
                 return {
                     initialRows,
                     expandedRows,
-                    archiveRows: document.querySelectorAll('.nag-archive-row').length,
+                    archiveRows: document.querySelectorAll('.rcb-archive-row').length,
                     refresh,
                     correctionToggle,
                     correction,

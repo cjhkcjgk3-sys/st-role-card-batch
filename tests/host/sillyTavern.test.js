@@ -3,6 +3,7 @@ import { createSillyTavernHost } from '../../src/host/sillyTavern.js';
 import { EventEmitter } from 'node:events';
 import { createRoleBatchRunner } from '../../src/novel/roleBatch.js';
 import { createRoleBatchRecoveryStore } from '../../src/novel/recoveryStore.js';
+import { getRoleReceipt } from '../../src/core/identity.js';
 
 async function nativeSwipe(context, floor, swipeId) {
     context.eventSource.emit(context.eventTypes.GENERATION_STARTED, 'swipe');
@@ -357,7 +358,7 @@ it('writes completion receipts before native generation returns, so recovery can
     const task = host.generateRoleReply(batch, '生成 琴', { assertCurrent() {} });
     while (!finish) await Promise.resolve();
     const savedChat = structuredClone(context.chat);
-    expect(savedChat[2].swipe_info[0].extra.nag_role_batch.status).toBe('complete');
+    expect(getRoleReceipt(savedChat[2].swipe_info[0].extra).status).toBe('complete');
     const reopened = createSillyTavernHost({
         getContext: () => ({ ...context, chat: savedChat }),
         getDocument: () => ({ querySelector: () => null }),
@@ -417,7 +418,7 @@ it('keeps an explicitly requeued task pending while retaining its old reply and 
     await host.reconcileRoleBatch(batch);
     expect(batch.items[0]).toMatchObject({ processed: false, failed: false, swipe: null });
     expect(context.chat[2].swipes).toEqual(['旧成品']);
-    expect(context.chat[2].swipe_info[0].extra.nag_role_batch.attemptId).toBe('old-attempt');
+    expect(getRoleReceipt(context.chat[2].swipe_info[0].extra).attemptId).toBe('old-attempt');
 });
 
 it('retains a failed result when an old complete receipt has text that fails the same validation used at generation', async () => {
@@ -454,7 +455,7 @@ it('adopts a result whose receipt was marked invalid once the text passes valida
     };
     await host.reconcileRoleBatch(batch, { minLength: 5 });
     expect(batch.items[0]).toMatchObject({ processed: true, failed: false, swipe: 0 });
-    expect(context.chat[2].swipe_info[0].extra.nag_role_batch.status).toBe('complete');
+    expect(getRoleReceipt(context.chat[2].swipe_info[0].extra).status).toBe('complete');
 });
 
 it('does not persist an invalid nonempty generation as a complete result', async () => {
@@ -476,7 +477,7 @@ it('does not persist an invalid nonempty generation as a complete result', async
         assertCurrent() {},
         validationOptions: { minLength: 10, expectedClosingTags: ['</card>'] },
     });
-    expect(context.chat[2].swipe_info[0].extra.nag_role_batch.status).toBe('invalid');
+    expect(getRoleReceipt(context.chat[2].swipe_info[0].extra).status).toBe('invalid');
 });
 
 it('keeps legacy completion bindings until the migrated chat receipts are saved', async () => {
@@ -524,14 +525,14 @@ it('does not promote a partial receipt unless the text ends with an explicit clo
     };
     await host.reconcileRoleBatch(batch);
     expect(batch.items[0].failed).toBe(true);
-    expect(context.chat[2].swipe_info[0].extra.nag_role_batch.status).toBe('partial');
+    expect(getRoleReceipt(context.chat[2].swipe_info[0].extra).status).toBe('partial');
 
     // 手动补全到 [end] 后，再核对可以升级为 complete
     context.chat[2].swipes[0] = completedText;
     context.chat[2].mes = completedText;
     await host.reconcileRoleBatch(batch);
     expect(batch.items[0]).toMatchObject({ processed: true, failed: false, swipe: 0 });
-    expect(context.chat[2].swipe_info[0].extra.nag_role_batch.status).toBe('complete');
+    expect(getRoleReceipt(context.chat[2].swipe_info[0].extra).status).toBe('complete');
 });
 
 it('audits bound reply pages and downgrades falsely completed truncated receipts without deleting replies', async () => {
@@ -561,7 +562,7 @@ it('audits bound reply pages and downgrades falsely completed truncated receipts
         { name: '琴', truncated: true },
         { name: '安柏', truncated: false },
     ]);
-    expect(context.chat[2].swipe_info[0].extra.nag_role_batch.status).toBe('invalid');
+    expect(getRoleReceipt(context.chat[2].swipe_info[0].extra).status).toBe('invalid');
     expect(context.chat[2].swipes).toEqual([truncatedCard, completeCard]);
     expect(context.saveChat).toHaveBeenCalled();
 });
@@ -595,7 +596,7 @@ it('uses host getTokenCountAsync in auditRoleBatch to catch short but closed car
         { name: '琴', truncated: true, tokenCount: 900 },
         { name: '安柏', truncated: false, tokenCount: 6200 },
     ]);
-    expect(context.chat[2].swipe_info[0].extra.nag_role_batch.status).toBe('invalid');
+    expect(getRoleReceipt(context.chat[2].swipe_info[0].extra).status).toBe('invalid');
 });
 
 function workbenchSetup(existing = false) {

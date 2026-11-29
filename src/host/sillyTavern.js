@@ -1,11 +1,21 @@
 import { abortableDelay } from '../core/requestPolicy.js';
+import {
+    LEGACY_ROLE_IMAGE_FOLDER,
+    ROLE_BATCH_REQUEST,
+    ROLE_IMAGE_FOLDER,
+    getRoleReceipt,
+    getRoleReceiptAt,
+    planRoleImageMigration,
+    rewriteRoleImageLibrary,
+    writeRoleReceipt,
+    writeRoleReceiptOn,
+} from '../core/identity.js';
 import { endsWithClosingMarker, estimateTokenCount, isRoleCardTruncated } from '../novel/tagFilters.js';
-import { createRoleResultIsolation, ROLE_BATCH_REQUEST } from './resultIsolation.js';
+import { createRoleResultIsolation } from './resultIsolation.js';
 import { hashRoleResult, RESULT_HASH_KEY } from './roleResultIntegrity.js';
 import { countUnidentifiedRolePages, unidentifiedRolePageSignature } from '../novel/roleBatchState.js';
 import { resolveRerollTarget, selectedRole } from './roleSelection.js';
 import { newIdentity } from '../core/chunkIdentity.js';
-import { ROLE_IMAGE_FOLDER } from '../novel/roleImageLibrary.js';
 
 export function getSillyTavernContext() {
     return globalThis.SillyTavern?.getContext?.() ?? globalThis.getContext?.() ?? null;
@@ -69,6 +79,56 @@ export function createSillyTavernHost({
         });
         if (response.status === 404) return;
         if (!response.ok) throw new Error('酒馆未能删除图片');
+    }
+    async function listRoleImageFiles(folder) {
+        if (typeof roleImageStorage?.listRoleImageFiles === 'function')
+            return roleImageStorage.listRoleImageFiles(folder);
+        if (typeof roleImageStorage?.getRequestHeaders !== 'function')
+            throw new Error('当前酒馆没有可用的图片目录接口');
+        const response = await fetch('/api/images/list', {
+            method: 'POST',
+            headers: roleImageStorage.getRequestHeaders(),
+            body: JSON.stringify({ folder }),
+        });
+        if (!response.ok) throw new Error('无法列出图库目录');
+        const names = await response.json();
+        return Array.isArray(names) ? names.map((name) => String(name)) : [];
+    }
+    async function copyLegacyRoleImage(fileName) {
+        if (typeof roleImageStorage?.copyLegacyRoleImage === 'function')
+            return roleImageStorage.copyLegacyRoleImage(fileName);
+        const path = `user/images/${LEGACY_ROLE_IMAGE_FOLDER}/${fileName}`;
+        const response = await fetch(`/${path}`, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`无法读取旧图 ${fileName}`);
+        const blob = await response.blob();
+        const dot = fileName.lastIndexOf('.');
+        const base = dot >= 0 ? fileName.slice(0, dot) : fileName;
+        const extension = dot >= 0 ? fileName.slice(dot + 1) : 'png';
+        return uploadRoleImage(blob, base, extension);
+    }
+    async function migrateRoleImageLibrary(library, { onNotice } = {}) {
+        if (!library) return { library, migrated: false };
+        let oldFiles = [];
+        let newFiles = [];
+        try {
+            oldFiles = await listRoleImageFiles(LEGACY_ROLE_IMAGE_FOLDER);
+            newFiles = await listRoleImageFiles(ROLE_IMAGE_FOLDER);
+        } catch (error) {
+            onNotice?.(error?.message || String(error));
+            return { library, migrated: false, fallback: 'readonly-legacy', error };
+        }
+        const plan = planRoleImageMigration({ library, oldFiles, newFiles });
+        if (plan.action === 'none') return { library, migrated: false };
+        try {
+            for (const fileName of plan.filesToCopy) await copyLegacyRoleImage(fileName);
+            return {
+                library: rewriteRoleImageLibrary(library, LEGACY_ROLE_IMAGE_FOLDER, ROLE_IMAGE_FOLDER),
+                migrated: true,
+            };
+        } catch (error) {
+            onNotice?.(error?.message || String(error));
+            return { library, migrated: false, fallback: 'readonly-legacy', error };
+        }
     }
     function getChat() {
         try {
@@ -191,7 +251,7 @@ export function createSillyTavernHost({
             // - partial（流被明确中断）：不能仅靠宽松校验洗白，只有正文以显式结束标记收尾且通过校验时才认领；
             // - pending（请求还没回来）：仍然不算，避免把上一页正文当结果。
             const matching = (text, swipe) => {
-                const receipt = reply?.swipe_info?.[swipe]?.extra?.nag_role_batch;
+                const receipt = getRoleReceiptAt(reply, swipe);
                 if (explicitlyRequeued && (!pendingAttempt || receipt?.attemptId !== pendingAttempt)) return false;
                 if (receipt?.taskId !== batch.id || receipt.itemId !== item.id || receipt.previewId) return false;
                 if (!text?.trim() || text.trim() === '...') return false;
@@ -202,8 +262,7 @@ export function createSillyTavernHost({
             const completedAttempt = pendingAttempt
                 ? swipes.findLastIndex(
                       (text, swipe) =>
-                          matching(text, swipe) &&
-                          reply.swipe_info?.[swipe]?.extra?.nag_role_batch?.attemptId === pendingAttempt,
+                          matching(text, swipe) && getRoleReceiptAt(reply, swipe)?.attemptId === pendingAttempt,
                   )
                 : -1;
             if (item.manualStatus === 'failed' && completedAttempt < 0) {
@@ -212,7 +271,7 @@ export function createSillyTavernHost({
             }
             if (item.manualStatus === 'complete') {
                 const bound = swipes.findLastIndex((text, swipe) => {
-                    const receipt = reply.swipe_info?.[swipe]?.extra?.nag_role_batch;
+                    const receipt = getRoleReceiptAt(reply, swipe);
                     return (
                         receipt?.taskId === batch.id &&
                         receipt.itemId === item.id &&
@@ -254,23 +313,18 @@ export function createSillyTavernHost({
                 reply.swipe_info[index] ??= {};
                 reply.swipe_info[index].extra ??= {};
                 const receipt = { taskId: batch.id, itemId: item.id, status: 'complete' };
-                reply.swipe_info[index].extra.nag_role_batch = receipt;
-                if ((reply.swipe_id ?? 0) === index) {
-                    reply.extra ??= {};
-                    reply.extra.nag_role_batch = receipt;
-                }
+                writeRoleReceiptOn(reply.swipe_info[index], receipt);
+                if ((reply.swipe_id ?? 0) === index) writeRoleReceiptOn(reply, receipt);
                 changed = true;
             }
             if (index >= 0) {
-                const accepted = reply.swipe_info?.[index]?.extra?.nag_role_batch;
+                const accepted = getRoleReceiptAt(reply, index);
                 if (accepted && accepted.status !== 'complete') {
                     // 正文重新校验通过了，把回执升级成 complete，之后各处判断都一致
                     accepted.status = 'complete';
+                    writeRoleReceiptOn(reply.swipe_info[index], accepted);
                     changed = true;
-                    if ((reply.swipe_id ?? 0) === index) {
-                        reply.extra ??= {};
-                        reply.extra.nag_role_batch = accepted;
-                    }
+                    if ((reply.swipe_id ?? 0) === index) writeRoleReceiptOn(reply, accepted);
                 }
                 if (!item.processed || item.failed || item.legacy) changed = true;
                 updates.push([
@@ -315,7 +369,7 @@ export function createSillyTavernHost({
         for (const item of batch.items || []) {
             const matchesItem = (swipe) => {
                 if (!Number.isInteger(swipe) || swipe < 0 || swipe >= swipes.length) return false;
-                const receipt = reply.swipe_info?.[swipe]?.extra?.nag_role_batch;
+                const receipt = getRoleReceiptAt(reply, swipe);
                 if (receipt?.previewId) return false;
                 if (receipt) return receipt.taskId === batch.id && receipt.itemId === item.id;
                 return Boolean(item.legacy && item.swipe === swipe);
@@ -331,7 +385,7 @@ export function createSillyTavernHost({
             }
             if (swipe < 0) continue;
             const text = String(swipes[swipe] || '');
-            const receipt = reply.swipe_info?.[swipe]?.extra?.nag_role_batch;
+            const receipt = getRoleReceiptAt(reply, swipe);
             const empty = !text.trim() || text.trim() === '...';
             const tokenCount = !empty && (validationOptions?.minTokens || 0) > 0 ? await countTokens(text) : null;
             const checkOptions = tokenCount != null ? { ...validationOptions, tokenCount } : validationOptions;
@@ -342,10 +396,8 @@ export function createSillyTavernHost({
             if (truncated) {
                 if (receipt && receipt.status === 'complete') {
                     receipt.status = 'invalid';
-                    if ((reply.swipe_id ?? 0) === swipe) {
-                        reply.extra ??= {};
-                        reply.extra.nag_role_batch = receipt;
-                    }
+                    writeRoleReceiptOn(reply.swipe_info[swipe], receipt);
+                    if ((reply.swipe_id ?? 0) === swipe) writeRoleReceiptOn(reply, receipt);
                     changed = true;
                 }
             } else if (
@@ -353,10 +405,8 @@ export function createSillyTavernHost({
                 (receipt.status === 'invalid' || (receipt.status === 'partial' && endsWithClosingMarker(text)))
             ) {
                 receipt.status = 'complete';
-                if ((reply.swipe_id ?? 0) === swipe) {
-                    reply.extra ??= {};
-                    reply.extra.nag_role_batch = receipt;
-                }
+                writeRoleReceiptOn(reply.swipe_info[swipe], receipt);
+                if ((reply.swipe_id ?? 0) === swipe) writeRoleReceiptOn(reply, receipt);
                 changed = true;
             }
             results.push({ item, swipe, text, truncated, tokenCount });
@@ -377,7 +427,7 @@ export function createSillyTavernHost({
         for (let swipe = 0; swipe < swipes.length; swipe++) {
             const text = String(swipes[swipe] || '');
             if (!text.trim() || text.trim() === '...') continue;
-            const receipt = reply.swipe_info?.[swipe]?.extra?.nag_role_batch;
+            const receipt = getRoleReceiptAt(reply, swipe);
             if (receipt?.previewId) continue;
             if (receipt?.taskId === batch.id && receipt.itemId && knownIds.has(receipt.itemId)) continue;
             if (!receipt && (batch.items || []).some((item) => item.legacy && item.swipe === swipe)) continue;
@@ -397,12 +447,8 @@ export function createSillyTavernHost({
         const receipt = { taskId: batch.id, itemId, status: 'complete' };
         reply.swipe_info ??= [];
         reply.swipe_info[swipe] ??= {};
-        reply.swipe_info[swipe].extra ??= {};
-        reply.swipe_info[swipe].extra.nag_role_batch = receipt;
-        if ((reply.swipe_id ?? 0) === swipe) {
-            reply.extra ??= {};
-            reply.extra.nag_role_batch = receipt;
-        }
+        writeRoleReceiptOn(reply.swipe_info[swipe], receipt);
+        if ((reply.swipe_id ?? 0) === swipe) writeRoleReceiptOn(reply, receipt);
         await getContext().saveChat();
         return true;
     }
@@ -543,7 +589,7 @@ export function createSillyTavernHost({
         )
             fail('其他备选页的附加信息已变化');
         const generatedInfo = message.swipe_info?.[count],
-            receipt = generatedInfo?.extra?.nag_role_batch;
+            receipt = getRoleReceipt(generatedInfo?.extra);
         if (
             receipt?.taskId !== batch.id ||
             receipt.itemId !== captured.itemId ||
@@ -628,7 +674,7 @@ export function createSillyTavernHost({
                 ? message.swipes
                       .map((_, index) => index)
                       .filter((index) => {
-                          const receipt = message.swipe_info?.[index]?.extra?.nag_role_batch;
+                          const receipt = getRoleReceiptAt(message, index);
                           return (
                               index >= preview.count && receipt?.taskId === batch.id && receipt.previewId === preview.id
                           );
@@ -660,7 +706,7 @@ export function createSillyTavernHost({
         const chat = getChat();
         const message = chat?.[captured.floor];
         const { swipes, swipe_info } = captured.baseline;
-        const receipt = message?.swipe_info?.[swipe]?.extra?.nag_role_batch;
+        const receipt = getRoleReceiptAt(message, swipe);
         if (
             roleGeneration ||
             snapshot().generating === true ||
@@ -673,8 +719,8 @@ export function createSillyTavernHost({
             !text?.trim() ||
             message.swipes[swipe] !== text ||
             swipes.some((body, index) => message.swipes[index] !== body) ||
-            JSON.stringify(swipe_info?.[captured.index]?.extra?.nag_role_batch) !==
-                JSON.stringify(message.swipe_info?.[captured.index]?.extra?.nag_role_batch) ||
+            JSON.stringify(getRoleReceipt(swipe_info?.[captured.index]?.extra)) !==
+                JSON.stringify(getRoleReceiptAt(message, captured.index)) ||
             !receipt ||
             receipt.previewId ||
             receipt.taskId !== batch.id ||
@@ -691,7 +737,8 @@ export function createSillyTavernHost({
         assertPreviewFloor(batch, preview, message);
         if (getChat()?.[captured.floor] !== message || livePages() !== baseline) return null;
         const next = structuredClone(message);
-        next.swipe_info[swipe].extra.nag_role_batch.previewId = preview.id;
+        const previewExtra = (next.swipe_info[swipe].extra ??= {});
+        writeRoleReceipt(previewExtra, { ...(getRoleReceipt(previewExtra) || {}), previewId: preview.id });
         selectPage(next, swipe);
         await persistReplacement(context, captured.floor, captured.identity, message, next, swipe);
         return preview;
@@ -770,7 +817,7 @@ export function createSillyTavernHost({
             throw new Error('当前页面有未同步的编辑，请先保存并重新打开对比');
         if (typeof text !== 'string' || !text.trim()) throw new Error('合并内容为空');
         const candidateInfo = message.swipe_info?.[comparison.candidateIndex];
-        const receipt = candidateInfo?.extra?.nag_role_batch;
+        const receipt = getRoleReceipt(candidateInfo?.extra);
         if (!['complete', 'invalid'].includes(receipt?.status)) throw new Error('候选版本未正常结束，不能合并');
         const snapshotPages = JSON.stringify({
             swipes: message.swipes,
@@ -795,11 +842,11 @@ export function createSillyTavernHost({
         assertStable();
         const info = structuredClone(candidateInfo);
         info.extra ??= {};
-        info.extra.nag_role_batch = {
+        writeRoleReceipt(info.extra, {
             ...receipt,
             attemptId: newIdentity('merge'),
             status: isRoleCardTruncated(text, validationOptions) ? 'invalid' : 'complete',
-        };
+        });
         info.extra[RESULT_HASH_KEY] = await hashRoleResult(text);
         assertStable();
         const next = structuredClone(message),
@@ -852,7 +899,7 @@ export function createSillyTavernHost({
         assertUnchanged();
         const text = message.swipes[displayed];
         const generatedInfo = message.swipe_info[displayed];
-        const status = generatedInfo?.extra?.nag_role_batch?.status;
+        const status = getRoleReceipt(generatedInfo?.extra)?.status;
         if (typeof text !== 'string' || !text.trim() || text.trim() === '...')
             throw new Error('这一版没有正文，请换一版或再生成');
         if (!['complete', 'invalid'].includes(status))
@@ -860,9 +907,9 @@ export function createSillyTavernHost({
         const next = structuredClone(message);
         const info = structuredClone(generatedInfo);
         info.extra ??= {};
-        const receipt = { ...info.extra.nag_role_batch };
+        const receipt = { ...getRoleReceipt(info.extra) };
         delete receipt.previewId;
-        info.extra.nag_role_batch = receipt;
+        writeRoleReceipt(info.extra, receipt);
         // The candidate may have been edited by hand; keep the isolation checksum in step with the accepted text.
         if (info.extra[RESULT_HASH_KEY] || roleIsolation?.active())
             info.extra[RESULT_HASH_KEY] = await hashRoleResult(text);
@@ -979,12 +1026,10 @@ export function createSillyTavernHost({
             const message = messages[batch.resultFloor ?? batch.promptFloor + 1];
             if (!message || message.is_user || (message.swipe_id ?? 0) !== expectedSwipe) return;
             const receipt = { ...operation, status };
-            message.extra ??= {};
-            message.extra.nag_role_batch = receipt;
             message.swipe_info ??= [];
             message.swipe_info[expectedSwipe] ??= {};
-            message.swipe_info[expectedSwipe].extra ??= {};
-            message.swipe_info[expectedSwipe].extra.nag_role_batch = receipt;
+            writeRoleReceiptOn(message, receipt);
+            writeRoleReceiptOn(message.swipe_info[expectedSwipe], receipt);
             if (textHash) {
                 message.extra[RESULT_HASH_KEY] = textHash;
                 message.swipe_info[expectedSwipe].extra[RESULT_HASH_KEY] = textHash;
@@ -1273,6 +1318,7 @@ export function createSillyTavernHost({
         uploadRoleImage,
         loadRoleImageZip,
         deleteRoleImage,
+        migrateRoleImageLibrary,
         restoreRoleTemplate,
         reconcileRoleBatch,
         auditRoleBatch,

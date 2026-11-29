@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createRoleBatchRunner } from '../../src/novel/roleBatch.js';
 import { createRoleBatchRecoveryStore } from '../../src/novel/recoveryStore.js';
+import { RECOVERY_KEY } from '../../src/core/identity.js';
 import { hydrateRoleBatch, updateRoleNames } from '../../src/novel/roleBatchState.js';
 
 afterEach(() => vi.useRealTimers());
@@ -172,7 +173,7 @@ it('storage failure prevents dispatch, and corrupt recovery is not silently used
     await run(f.create().runner);
     expect(f.host.generateRoleReply).not.toHaveBeenCalled();
     const broken = fixture();
-    broken.values.set('novel-auto-generator:role-batch:v1', '{bad');
+    broken.values.set(RECOVERY_KEY, '{bad');
     await run(broken.create().runner);
     expect(broken.host.generateRoleReply).not.toHaveBeenCalled();
 });

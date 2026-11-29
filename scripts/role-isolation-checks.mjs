@@ -11,7 +11,7 @@ export async function runRoleIsolationChecks({ page, requests, reopenChat, conne
     }
     const toggle = (enabled) =>
         page.evaluate(async (enabled) => {
-            const input = window.jQuery('#nag-set-isolate-result');
+            const input = window.jQuery('#rcb-set-isolate-result');
             input.prop('checked', enabled);
             await input.triggerHandler('change');
             if (input.prop('checked') !== enabled) throw new Error('Isolation toggle failed');
@@ -32,15 +32,15 @@ export async function runRoleIsolationChecks({ page, requests, reopenChat, conne
         page.evaluate(
             async ({ names, failed }) => {
                 for (const [id, value] of Object.entries({
-                    'nag-set-total': String(names.length),
-                    'nag-set-prompt': names.join('\n'),
+                    'rcb-set-total': String(names.length),
+                    'rcb-set-prompt': names.join('\n'),
                 })) {
                     const element = document.getElementById(id);
                     element.value = value;
                     element.dispatchEvent(new Event('change'));
                 }
-                await window.jQuery('#nag-btn-start').triggerHandler('click');
-                const settings = window.SillyTavern.getContext().extensionSettings['novel-auto-generator'];
+                await window.jQuery('#rcb-btn-start').triggerHandler('click');
+                const settings = window.SillyTavern.getContext().extensionSettings['st-role-card-batch'];
                 if (settings.roleBatch.items.some((item) => item.failed) !== failed)
                     throw new Error('Unexpected role validation result');
             },
@@ -55,22 +55,23 @@ export async function runRoleIsolationChecks({ page, requests, reopenChat, conne
         const c = window.SillyTavern.getContext();
         await (await import('/script.js')).saveSettings();
         return {
-            failed: c.extensionSettings['novel-auto-generator'].roleBatch.items[0].failed,
-            receipt: c.chat[2].swipe_info[0].extra.nag_role_batch.status,
+            failed: c.extensionSettings['st-role-card-batch'].roleBatch.items[0].failed,
+            receipt: (c.chat[2].swipe_info[0].extra.rcb_role_batch ?? c.chat[2].swipe_info[0].extra.nag_role_batch)
+                .status,
         };
     });
     assert.equal(invalid.failed, true);
     assert.equal(invalid.receipt, 'invalid');
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => document.getElementById('nag-btn-reset'));
+    await page.waitForFunction(() => document.getElementById('rcb-btn-reset'));
     await reopenChat();
     await connect();
     await page.evaluate(async () => {
-        await window.jQuery('#nag-btn-reset').triggerHandler('click');
+        await window.jQuery('#rcb-btn-reset').triggerHandler('click');
     });
     assert.equal(
         await page.evaluate(
-            () => window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].roleBatch.items[0].failed,
+            () => window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].roleBatch.items[0].failed,
         ),
         true,
     );
@@ -139,12 +140,12 @@ export async function runRoleIsolationChecks({ page, requests, reopenChat, conne
             return {
                 swipes: c.chat[2].swipes.length,
                 floors: document.querySelectorAll('#chat > .mes').length,
-                previewCount: document.querySelectorAll('.nag-result-plain').length,
-                blockers: document.querySelectorAll('.nag-result-render-blocker').length,
+                previewCount: document.querySelectorAll('.rcb-result-plain').length,
+                blockers: document.querySelectorAll('.rcb-result-render-blocker').length,
                 targetFrames: document.querySelectorAll('#chat .mes[mesid="2"] iframe').length,
                 targetCodeBlocks: body.querySelectorAll('pre,code').length,
                 selectedRawMatches: c.chat[2].mes === c.chat[2].swipes[c.chat[2].swipe_id],
-                previewHint: document.getElementById('nag-result-preview-window').textContent,
+                previewHint: document.getElementById('rcb-result-preview-window').textContent,
                 allBodiesMatch: JSON.stringify(c.chat[2].swipes) === JSON.stringify(window.__nagExpectedBodies),
                 listeners: Object.values(c.eventSource.events).reduce((sum, list) => sum + list.length, 0),
             };
@@ -205,7 +206,7 @@ export async function runRoleIsolationChecks({ page, requests, reopenChat, conne
         try {
             const prompt = c.chat.map((message) => ({ ...message }));
             let aborted = false;
-            const checking = window.NovelGen_isolateRoleResult(prompt, 0, () => {
+            const checking = window.RoleBatch_isolateRoleResult(prompt, 0, () => {
                 aborted = true;
             });
             await core.swipe(null, 'right', { forceMesId: 2, forceSwipeId: 49, forceDuration: 0 });
@@ -215,7 +216,7 @@ export async function runRoleIsolationChecks({ page, requests, reopenChat, conne
                 aborted,
                 messages: prompt.length,
                 leaked: prompt.some((message) => message.mes.includes('PROTECTED_RESULT_')),
-                hint: document.getElementById('nag-result-preview-window').textContent,
+                hint: document.getElementById('rcb-result-preview-window').textContent,
             };
         } finally {
             crypto.subtle.digest = original;
@@ -255,13 +256,13 @@ export async function runRoleIsolationChecks({ page, requests, reopenChat, conne
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(
-        () => document.getElementById('nag-btn-isolate-result') || document.getElementById('nag-set-isolate-result'),
+        () => document.getElementById('rcb-btn-isolate-result') || document.getElementById('rcb-set-isolate-result'),
     );
     await reopenChat();
     await connect();
     assert.deepEqual(await page.evaluate(() => window.SillyTavern.getContext().chat[2].swipes), beforeReload);
     await page.waitForFunction(() => document.querySelector('#chat .mes[mesid="2"] iframe'));
-    assert.equal(await page.locator('#chat .mes[mesid="2"] .nag-result-plain').count(), 0);
+    assert.equal(await page.locator('#chat .mes[mesid="2"] .rcb-result-plain').count(), 0);
 
     await page.setViewportSize({ width: 390, height: 844 });
     const fits = await page
@@ -293,11 +294,11 @@ export async function runRoleIsolationChecks({ page, requests, reopenChat, conne
         await core.printMessages();
         await c.eventSource.emit(c.eventTypes.CHAT_CHANGED, c.chatId);
         c.chat[2].swipes[5] += ' unexpected edit';
-        await window.jQuery('#nag-btn-start').triggerHandler('click');
+        await window.jQuery('#rcb-btn-start').triggerHandler('click');
     });
     assert.equal(requests.length, requestCount + 1, 'An altered protected result stops before another model call');
     const error = await page.evaluate(() =>
-        window.SillyTavern.getContext().extensionSettings['novel-auto-generator'].errorLog.at(-1),
+        window.SillyTavern.getContext().extensionSettings['st-role-card-batch'].errorLog.at(-1),
     );
     assert.equal(error.code, 'RESULT_CHANGED');
     assert.ok(!JSON.stringify(error).includes('PROTECTED_RESULT_'));
@@ -309,8 +310,8 @@ export async function runRoleIsolationChecks({ page, requests, reopenChat, conne
         entry.disposeRoleExtension();
         const after = count();
         const cleared =
-            !document.querySelector('.nag-result-plain, .nag-result-render-blocker') &&
-            typeof window.NovelGen_isolateRoleResult === 'undefined';
+            !document.querySelector('.rcb-result-plain, .rcb-result-render-blocker') &&
+            typeof window.RoleBatch_isolateRoleResult === 'undefined';
         entry.enableRoleExtension();
         return { before, after, cleared, enabledAgain: count() };
     });
