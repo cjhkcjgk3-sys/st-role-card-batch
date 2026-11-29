@@ -93,6 +93,9 @@ const FOREIGN_FORM_TOKENS = new Set([
     'dress',
     'casual',
     'uniform',
+    'anniversary',
+    'elegant',
+    'supergamer',
     'skin',
     'costume',
     'retrofit',
@@ -203,7 +206,7 @@ function isHanGlossForForeignRole(compactGroup) {
     return !CJK_FORM_NOTES.has(compactGroup);
 }
 
-export function parseWithWorkKeys(value, workKeys) {
+export function parseWithWorkKeys(value, workKeys, options = {}) {
     const text = unifyName(value);
     let outside = '';
     const groups = [];
@@ -243,11 +246,12 @@ export function parseWithWorkKeys(value, workKeys) {
     const roleHasHan = HAS_HAN_RE.test(role);
     const roleIsForeign = !roleHasHan && HAS_FOREIGN_RE.test(role);
     let promotedHanRole = '';
+    const keepForeignGloss = !!options.keepForeignGloss;
     for (const entry of nonWorkGroups) {
-        if (roleHasHan && isForeignGlossForHanRole(entry.raw, entry.key)) {
+        if (!keepForeignGloss && roleHasHan && isForeignGlossForHanRole(entry.raw, entry.key)) {
             continue;
         }
-        if (roleIsForeign && !promotedHanRole && isHanGlossForForeignRole(entry.key)) {
+        if (!keepForeignGloss && roleIsForeign && !promotedHanRole && isHanGlossForForeignRole(entry.key)) {
             promotedHanRole = entry.key;
             continue;
         }

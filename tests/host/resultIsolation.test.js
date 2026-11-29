@@ -267,7 +267,7 @@ it('migrates only visibility flags owned by the earlier plugin, preserving nativ
     expect(context.saveChat).toHaveBeenCalledTimes(1);
 });
 
-function imageSetup({ canInline, exists = true } = {}) {
+function imageSetup({ canInline, exists = true, getRoleImage, existingMedia } = {}) {
     const onImageSkipped = vi.fn();
     const mediaApi = {
         getMediaDisplay: () => 'list',
@@ -284,13 +284,20 @@ function imageSetup({ canInline, exists = true } = {}) {
         getDocument: () => null,
         getBatch: () => null,
         snapshot: () => ({ identity: 'chat-a' }),
-        getRoleImage: () => ({ name: '安比', fileName: '安比', path: '/user/images/x/a.webp' }),
+        getRoleImage: getRoleImage || (() => ({ name: '安比', fileName: '安比', path: '/user/images/x/a.webp' })),
         mediaApi,
         onImageSkipped,
     });
     instances.push(isolation);
     const marker = { taskId: 'batch', itemId: 'role0', attemptId: 'a1' };
-    const request = { is_user: true, mes: '生成 安比', extra: { [ROLE_BATCH_REQUEST]: marker } };
+    const request = {
+        is_user: true,
+        mes: '生成 安比',
+        extra: {
+            [ROLE_BATCH_REQUEST]: marker,
+            ...(existingMedia ? { media: existingMedia } : {}),
+        },
+    };
     return { isolation, request, marker, onImageSkipped, mediaApi };
 }
 
@@ -315,4 +322,59 @@ it('reports, without attaching, a matched image the host would silently drop', a
     await globalThis[ROLE_RESULT_INTERCEPTOR]([missing.request], 0, vi.fn());
     expect(missing.request.extra.media).toBeUndefined();
     expect(missing.onImageSkipped.mock.calls[0][0].reason).toContain('图片文件不存在');
+});
+
+it('keeps original attachments and appends only the current role image', async () => {
+    const existing = [{ url: '/user/images/kept.webp', type: 'image', title: '原附件', source: 'upload' }];
+    const f = imageSetup({ canInline: true, existingMedia: existing });
+    await globalThis[ROLE_RESULT_INTERCEPTOR]([f.request], 0, vi.fn());
+    expect(f.request.extra.media).toEqual([
+        existing[0],
+        { url: '/user/images/x/a.webp', type: 'image', title: '安比', source: 'upload' },
+    ]);
+});
+
+it('does not carry the previous role image into the next request', async () => {
+    const images = {
+        role0: { name: '今汐', fileName: '今汐', path: '/user/images/x/jinx.png' },
+        role1: { name: '散华', fileName: '散华', path: '/user/images/x/sanhua.png' },
+        role2: null,
+    };
+    imageSetup({
+        canInline: true,
+        getRoleImage: (marker) => images[marker.itemId] ?? null,
+    });
+    const first = {
+        is_user: true,
+        mes: '生成 今汐',
+        extra: { [ROLE_BATCH_REQUEST]: { taskId: 'batch', itemId: 'role0', attemptId: 'a1' } },
+    };
+    const second = {
+        is_user: true,
+        mes: '生成 散华',
+        extra: { [ROLE_BATCH_REQUEST]: { taskId: 'batch', itemId: 'role1', attemptId: 'a2' } },
+    };
+    const third = {
+        is_user: true,
+        mes: '生成 缺图角色',
+        extra: { [ROLE_BATCH_REQUEST]: { taskId: 'batch', itemId: 'role2', attemptId: 'a3' } },
+    };
+    await globalThis[ROLE_RESULT_INTERCEPTOR]([first], 0, vi.fn());
+    await globalThis[ROLE_RESULT_INTERCEPTOR]([second], 0, vi.fn());
+    await globalThis[ROLE_RESULT_INTERCEPTOR]([third], 0, vi.fn());
+    expect(first.extra.media).toEqual([
+        { url: '/user/images/x/jinx.png', type: 'image', title: '今汐', source: 'upload' },
+    ]);
+    expect(second.extra.media).toEqual([
+        { url: '/user/images/x/sanhua.png', type: 'image', title: '散华', source: 'upload' },
+    ]);
+    expect(second.extra.media).not.toEqual(first.extra.media);
+    expect(third.extra.media).toBeUndefined();
+});
+
+it('leaves the request text-only when no image is selected', async () => {
+    const f = imageSetup({ canInline: true, getRoleImage: () => null });
+    await globalThis[ROLE_RESULT_INTERCEPTOR]([f.request], 0, vi.fn());
+    expect(f.request.extra.media).toBeUndefined();
+    expect(f.onImageSkipped).not.toHaveBeenCalled();
 });

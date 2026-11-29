@@ -73,8 +73,10 @@ export function createRoleImageIndex(library) {
     for (const item of items) if (skinNames.has(compact(item.name))) index.skinPaths.add(item.path);
     const roleAliases = new Map();
     const parsedItems = items.map((item) => {
-        const parsed = itemNames(item).map((name) => parseWithWorkKeys(name, workKeys));
-        return { item, parsed };
+        const names = itemNames(item);
+        const parsed = names.map((name) => parseWithWorkKeys(name, workKeys, { keepForeignGloss: true }));
+        const stripped = names.map((name) => parseWithWorkKeys(name, workKeys));
+        return { item, parsed, stripped };
     });
     // Aliases written on the base image (no 备注) also apply to that role's form images.
     for (const { parsed } of parsedItems) {
@@ -85,7 +87,7 @@ export function createRoleImageIndex(library) {
             for (const alias of base) roleAliases.get(role).add(alias);
         }
     }
-    for (const { item, parsed } of parsedItems) {
+    for (const { item, parsed, stripped } of parsedItems) {
         const works = parsed.map((entry) => entry.work).filter((work) => work && !neutralWorks.has(work));
         if (works.length) index.itemWorks.set(item.path, works);
         for (const name of itemNames(item)) addToIndex(index.exact, compact(name), item);
@@ -94,6 +96,12 @@ export function createRoleImageIndex(library) {
             if (!entry.notes.length) continue;
             const note = entry.notes.join('');
             for (const alias of roleAliases.get(entry.role) || []) addToIndex(index.role, alias + note, item);
+        }
+        // A file named 胜利（Victory） is the base image; also index the gloss-stripped key.
+        // Form suffixes such as Anniversary are kept by both parses, so they are not added here.
+        const keptKeys = new Set(parsed.map((entry) => entry.key));
+        for (const entry of stripped) {
+            if (entry.key && !keptKeys.has(entry.key)) addToIndex(index.role, entry.key, item);
         }
     }
     return index;
@@ -148,25 +156,14 @@ export function matchRoleImage(name, library, index = cachedIndex(library)) {
     return result;
 }
 
-function resolveRoleImage(name, index) {
-    const exactKey = compact(name);
-    if (!exactKey) return { status: 'none', item: null, reason: '角色名为空' };
-    const parsed = parseWithWorkKeys(name, index.workKeys);
-    const excludeSkin = index.roleKeys?.has(parsed.key);
-    const withoutSkins = (matches) =>
-        excludeSkin && matches ? new Map([...matches].filter(([path]) => !index.skinPaths.has(path))) : matches;
-    const exact = withoutSkins(index.exact.get(exactKey));
-    if (exact?.size === 1) return { status: 'matched', tier: 'exact', item: exact.values().next().value, reason: '' };
-    if (exact?.size > 1) {
-        const names = candidateNames(exact);
-        return {
-            status: 'ambiguous',
-            item: null,
-            candidates: names,
-            reason: `有 ${names.length} 张图片同名（${names.join('、')}），无法确定用哪张`,
-        };
-    }
-    const allRoleMatches = parsed.key ? withoutSkins(index.role.get(parsed.key)) : null;
+function withoutSkins(parsed, matches, index) {
+    return index.roleKeys?.has(parsed.key) && matches
+        ? new Map([...matches].filter(([path]) => !index.skinPaths.has(path)))
+        : matches;
+}
+
+function resolveByRoleKey(parsed, index) {
+    const allRoleMatches = parsed.key ? withoutSkins(parsed, index.role.get(parsed.key), index) : null;
     const roleMatches = filterSameWork(allRoleMatches, parsed.work, index);
     if (allRoleMatches?.size && !roleMatches?.size)
         return {
@@ -190,13 +187,39 @@ function resolveRoleImage(name, index) {
             reason: `有 ${names.length} 张图片都对应「${parsed.key}」（${names.join('、')}），无法确定用哪张`,
         };
     }
-    if (parsed.notes.length && index.role.get(parsed.role)?.size)
+    return null;
+}
+
+function resolveRoleImage(name, index) {
+    const exactKey = compact(name);
+    if (!exactKey) return { status: 'none', item: null, reason: '角色名为空' };
+    const kept = parseWithWorkKeys(name, index.workKeys, { keepForeignGloss: true });
+    const stripped = parseWithWorkKeys(name, index.workKeys);
+    const exact = withoutSkins(stripped, index.exact.get(exactKey), index);
+    if (exact?.size === 1) return { status: 'matched', tier: 'exact', item: exact.values().next().value, reason: '' };
+    if (exact?.size > 1) {
+        const names = candidateNames(exact);
+        return {
+            status: 'ambiguous',
+            item: null,
+            candidates: names,
+            reason: `有 ${names.length} 张图片同名（${names.join('、')}），无法确定用哪张`,
+        };
+    }
+    const keptResult = resolveByRoleKey(kept, index);
+    if (keptResult) return keptResult;
+    if (stripped.key !== kept.key) {
+        const strippedResult = resolveByRoleKey(stripped, index);
+        if (strippedResult) return strippedResult;
+    }
+    const noted = kept.notes.length ? kept : stripped;
+    if (noted.notes.length && index.role.get(noted.role)?.size)
         return {
             status: 'none',
             item: null,
-            reason: `有「${parsed.role}」的图片，但没有「${parsed.key}」这个备注/形态的图片，不使用本体图`,
+            reason: `有「${noted.role}」的图片，但没有「${noted.key}」这个备注/形态的图片，不使用本体图`,
         };
-    const characters = [...parsed.key];
+    const characters = [...(stripped.key || kept.key)];
     for (let length = characters.length - 1; length > 0; length--) {
         const prefix = characters.slice(0, length).join('');
         if (index.role.get(prefix)?.size)
