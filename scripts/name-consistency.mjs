@@ -138,6 +138,22 @@ const CASES = [
         works: ['FGO'],
         same: false,
     },
+    {
+        id: '英文活动皮肤后缀不视为外文原名注释',
+        stored: '绊爱（Anniversary）',
+        query: '碧蓝航线绊爱（Anniversary）',
+        folder: '碧蓝航线',
+        works: ['碧蓝航线'],
+        same: true,
+    },
+    {
+        id: '英文活动皮肤与本体不是同一形态',
+        stored: '绊爱',
+        query: '绊爱（Anniversary）',
+        folder: '碧蓝航线',
+        works: ['碧蓝航线'],
+        same: false,
+    },
 ];
 
 function libraryOf(name, c) {
